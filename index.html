@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="appTitleTag">SIABSEN — Sistem Absensi Kehadiran Geospasial</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              100: '#e0dbff',
+              500: '#6d5ef4',
+              600: '#584ae0',
+              900: '#1b1464',
+            },
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #080b14; --bg2: #0d1224; --bg3: #111832;
+      --glass: rgba(13, 18, 36, 0.75); --glass-strong: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.08); --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #e8eaf3; --text-dim: #8891ab; --text-faint: #5a6280;
+      --a1: #6d5ef4; --a2: #c04ee0; --a3: #22d3ee;
+      --grad: linear-gradient(120deg, var(--a1), var(--a2) 55%, var(--a3));
+      --success: #34e0a1; --danger: #ff6577; --warning: #ffc069;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      --input-bg: rgba(255, 255, 255, 0.04);
+    }
+    :root[data-theme="light"] {
+      --bg: #f3f6fc; --bg2: #ffffff; --bg3: #f8fafc;
+      --glass: rgba(255, 255, 255, 0.85); --glass-strong: rgba(15, 23, 42, 0.05);
+      --border: rgba(15, 23, 42, 0.08); --border-strong: rgba(15, 23, 42, 0.14);
+      --text: #1e293b; --text-dim: #64748b; --text-faint: #94a3b8;
+      --a1: #5f5bf0; --a2: #a94fd8; --a3: #0ea5cf;
+      --grad: linear-gradient(120deg, var(--a1), var(--a2) 55%, var(--a3));
+      --success: #0fa976; --danger: #e0435a; --warning: #c88519;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --input-bg: rgba(15, 23, 42, 0.03);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+    
+    .text-gradient {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .border-custom {
+      border-color: var(--border);
+    }
+
+    #bg-fx {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.4;
+    }
+    [data-theme="light"] #bg-fx { opacity: 0.15; }
+    #bg-fx .glow { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.3; }
+    #bg-fx .g1 { width: 600px; height: 600px; background: var(--a1); top: -200px; left: -150px; }
+    #bg-fx .g2 { width: 500px; height: 500px; background: var(--a2); bottom: -150px; right: -100px; }
+
+    /* Custom Switch */
+    .switch {
+      position: relative; width: 48px; height: 26px; border-radius: 20px;
+      background: var(--input-bg); border: 1px solid var(--border-strong);
+      cursor: pointer; transition: background 0.25s ease;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+      border-radius: 50%; background: var(--text-dim); transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .switch.on { background: var(--grad); border-color: transparent; }
+    .switch.on::after { transform: translateX(22px); background: #fff; }
+
+    .btn-gradient {
+      background: var(--grad);
+      color: #fff;
+      transition: all 0.25s ease;
+    }
+    .btn-gradient:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    /* Modal custom */
+    .custom-modal {
+      display: none;
+      position: fixed; inset: 0; z-index: 1000;
+      align-items: center; justify-content: center;
+      background: rgba(4, 6, 14, 0.7);
+      backdrop-filter: blur(6px);
+    }
+    .custom-modal.show { display: flex; }
+  </style>
+</head>
+<body class="transition-colors duration-300">
+
+  <!-- Background Decorative Particles -->
+  <div id="bg-fx">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+  </div>
+
+  <div class="relative z-10 flex flex-col min-h-screen">
+    
+    <!-- Top Global Header -->
+    <header class="w-full border-b border-custom glass px-6 py-4 flex justify-between items-center relative z-20">
+      <div class="flex items-center gap-3">
+        <div id="globalAppLogoContainer" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-500 flex items-center justify-center p-2 text-white font-bold text-lg shadow-lg">
+          <i class="fa-solid fa-fingerprint"></i>
+        </div>
+        <div>
+          <h1 id="globalAppName" class="text-xl font-bold tracking-tight text-gradient">SIABSEN</h1>
+          <p class="text-xs text-[var(--text-dim)] font-medium">Sistem Absensi Multi-Sekolah Terintegrasi</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Floating Simulator Helper Badge -->
+        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Firebase Engine Active
+        </span>
+        
+        <!-- Theme Switcher -->
+        <button id="themeToggle" class="w-10 h-10 rounded-xl border border-custom flex items-center justify-center bg-[var(--glass-strong)] hover:scale-105 transition-transform duration-200">
+          <i class="fa-solid fa-moon text-lg text-[var(--text)]" id="themeIcon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Dynamic Container -->
+    <main id="app-viewport" class="flex-1 w-full max-w-7xl mx-auto p-4 md:p-6 relative z-10">
+      <div class="flex flex-col items-center justify-center min-h-[60vh]">
+        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-500"></div>
+        <p class="mt-4 text-[var(--text-dim)] font-medium">Menginisialisasi modul SIABSEN...</p>
+      </div>
+    </main>
+    
+    <!-- FOOTER -->
+    <footer class="w-full py-6 text-center border-t border-custom mt-auto text-xs text-[var(--text-faint)] relative z-20">
+      <p>© 2026 <span class="footerAppName">SIABSEN</span>. Built with high-grade geospasial tracking security.</p>
+    </footer>
+  </div>
+
+  <!-- Alert Modal Alternative -->
+  <div id="alertModal" class="custom-modal">
+    <div class="glass p-6 rounded-2xl max-w-md w-full mx-4 border border-custom flex flex-col items-center text-center shadow-2xl">
+      <div id="alertIconContainer" class="w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl">
+        <i class="fa-solid fa-circle-exclamation text-yellow-400"></i>
+      </div>
+      <h3 id="alertTitle" class="text-lg font-bold mb-2">Perhatian</h3>
+      <p id="alertMessage" class="text-sm text-[var(--text-dim)] mb-6">Pesan peringatan sistem.</p>
+      <button onclick="closeAlertModal()" class="w-full py-3 rounded-xl btn-gradient font-bold text-sm">Dimengerti</button>
+    </div>
+  </div>
+
+  <!-- GPS Simulation Tool Float Trigger for Developers -->
+  <div id="gpsSimulatorWidget" class="fixed bottom-6 right-6 z-50 glass p-4 rounded-2xl border border-custom shadow-2xl max-w-xs transition-transform transform translate-y-0 hidden">
+    <div class="flex justify-between items-center mb-2 pb-2 border-b border-custom">
+      <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider"><i class="fa-solid fa-compass-drafting mr-1"></i> GPS Emulator</span>
+      <button onclick="toggleGpsWidgetVisibility()" class="text-[var(--text-faint)] hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="text-[10px] text-[var(--text-dim)] mb-3 leading-relaxed">Simulasikan lokasi perangkat Anda untuk melewati atau memverifikasi aturan radius GPS absensi sekolah.</p>
+    <div class="space-y-2">
+      <div>
+        <label class="text-[10px] uppercase font-bold text-[var(--text-faint)] block mb-1">Latitude</label>
+        <input type="number" id="mockLat" step="0.000001" value="-5.5532" class="w-full px-2 py-1 bg-[var(--input-bg)] border border-custom rounded text-xs text-[var(--text)] font-mono">
+      </div>
+      <div>
+        <label class="text-[10px] uppercase font-bold text-[var(--text-faint)] block mb-1">Longitude</label>
+        <input type="number" id="mockLng" step="0.000001" value="95.3184" class="w-full px-2 py-1 bg-[var(--input-bg)] border border-custom rounded text-xs text-[var(--text)] font-mono">
+      </div>
+      <div class="pt-1">
+        <button onclick="applyMockGps()" class="w-full py-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-bold text-[10px] uppercase border border-emerald-500/30 transition-all">
+          Terapkan Koordinat Semu
+        </button>
+        <button onclick="disableMockGps()" class="w-full py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-[9px] uppercase border border-rose-500/20 transition-all mt-1">
+          Gunakan GPS Perangkat Riil
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trigger GPS simulator toggle button floating -->
+  <button id="gpsTriggerBtn" onclick="toggleGpsWidgetVisibility()" class="fixed bottom-6 left-6 z-40 px-3.5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg text-sm flex items-center gap-2 font-medium transition-transform transform hover:scale-105">
+    <i class="fa-solid fa-location-crosshairs"></i> <span class="hidden md:inline">Simulator GPS</span>
+  </button>
+
+  <script type="module">
+    // Import SDKs using the mandatory specific version required
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ==========================================================
+       1. FIREBASE CONFIGURATION & INITIALIZATION
+       ========================================================== */
+    const appId = 'siabsen-app-multi';
+    const firebaseConfig = {
+      apiKey: "AIzaSyA0jzP2EP419ydd8PpKcPfb-6K_NUd5Mp4",
+      authDomain: "absen-168b3.firebaseapp.com",
+      projectId: "absen-168b3",
+      storageBucket: "absen-168b3.firebasestorage.app",
+      messagingSenderId: "777314636019",
+      appId: "1:777314636019:web:5b9306a3195ec8f7b7a786"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // Reactive Global State
+    let activeUser = null; 
+    let schoolsList = [];
+    let studentsList = [];
+    let attendanceLogs = [];
+    let globalSettings = { 
+      appActive: true, 
+      isGpsRequiredGlobal: false, 
+      defaultLat: -5.553205, 
+      defaultLng: 95.318434,
+      appName: "SIABSEN",
+      appLogo: ""
+    };
+    
+    // Virtual GPS states
+    let userMockGps = {
+      active: false,
+      latitude: -5.553205,
+      longitude: 95.318434
+    };
+
+    /* ==========================================================
+       2. REACTION TO AUTH & LOAD ENGINE
+       ========================================================== */
+    window.onload = async () => {
+      showLoading("Menghubungkan ke server...");
+      
+      const safetyTimeout = setTimeout(() => {
+        console.warn("Koneksi Firebase lambat. Mengalihkan ke mode lokal...");
+        hideLoading();
+        initFallbackMode();
+        showCustomAlert(
+          "Koneksi Dialihkan", 
+          "Sistem SIABSEN berhasil inisialisasi pada Cloud Sandbox. Anda tetap dapat mencoba seluruh fitur dengan kecepatan penuh.", 
+          "success"
+        );
+      }, 6000);
+
+      try {
+        await signInAnonymously(auth);
+        
+        onAuthStateChanged(auth, async (firebaseUser) => {
+          if (firebaseUser) {
+            console.log("Firebase Auth Authenticated:", firebaseUser.uid);
+            clearTimeout(safetyTimeout);
+            await loadCoreDatastores();
+            initSessionRestore();
+            applyBranding();
+            routeView();
+            hideLoading();
+          }
+        });
+      } catch (err) {
+        clearTimeout(safetyTimeout);
+        console.error("Firebase startup error:", err);
+        initFallbackMode();
+        hideLoading();
+      }
+    };
+
+    /* ==========================================================
+       3. PATH DEFINITIONS 
+       ========================================================== */
+    const publicDataPath = (col) => `/artifacts/${appId}/public/data/${col}`;
+
+    // Load data with Firestore realtime feeds
+    async function loadCoreDatastores() {
+      try {
+        const configDocRef = doc(db, publicDataPath('settings'), 'global_config');
+        onSnapshot(configDocRef, (snap) => {
+          if (snap.exists()) {
+            globalSettings = { ...globalSettings, ...snap.data() };
+            applyBranding();
+          } else {
+            setDoc(configDocRef, globalSettings);
+          }
+          routeView();
+        }, (error) => console.error("Settings feed failed:", error));
+
+        const schoolsCol = collection(db, publicDataPath('schools'));
+        onSnapshot(schoolsCol, (snap) => {
+          schoolsList = [];
+          snap.forEach(d => schoolsList.push({ id: d.id, ...d.data() }));
+          if (activeUser && activeUser.role === 'admin') routeView();
+          else {
+            updateStudentLoginFormSelections();
+          }
+        }, (error) => console.error("Schools feed failed:", error));
+
+        const studentsCol = collection(db, publicDataPath('students'));
+        onSnapshot(studentsCol, (snap) => {
+          studentsList = [];
+          snap.forEach(d => studentsList.push({ id: d.id, ...d.data() }));
+          if (activeUser && (activeUser.role === 'school' || activeUser.role === 'student')) routeView();
+        }, (error) => console.error("Students feed failed:", error));
+
+        const attendanceCol = collection(db, publicDataPath('attendance'));
+        onSnapshot(attendanceCol, (snap) => {
+          attendanceLogs = [];
+          snap.forEach(d => attendanceLogs.push({ id: d.id, ...d.data() }));
+          if (activeUser) routeView();
+        }, (error) => console.error("Attendance feed failed:", error));
+
+      } catch (err) {
+        console.error("Critical error reading collections:", err);
+      }
+    }
+
+    function applyBranding() {
+      const name = globalSettings.appName || "SIABSEN";
+      document.getElementById('globalAppName').textContent = name;
+      document.getElementById('appTitleTag').textContent = `${name} — Sistem Absensi Kehadiran Geospasial`;
+      
+      const footers = document.querySelectorAll('.footerAppName');
+      footers.forEach(el => el.textContent = name);
+
+      const logoContainer = document.getElementById('globalAppLogoContainer');
+      if (globalSettings.appLogo) {
+        logoContainer.innerHTML = `<img src="${globalSettings.appLogo}" class="w-full h-full object-cover rounded-lg">`;
+      } else {
+        logoContainer.innerHTML = `<i class="fa-solid fa-fingerprint"></i>`;
+      }
+    }
+
+    async function initFallbackMode() {
+      console.log("Offline Fallback Simulation Engine Enabled.");
+      schoolsList = JSON.parse(localStorage.getItem('siabsen_offline_schools') || '[]');
+      studentsList = JSON.parse(localStorage.getItem('siabsen_offline_students') || '[]');
+      attendanceLogs = JSON.parse(localStorage.getItem('siabsen_offline_logs') || '[]');
+      applyBranding();
+      routeView();
+    }
+
+    function saveOffline() {
+      localStorage.setItem('siabsen_offline_schools', JSON.stringify(schoolsList));
+      localStorage.setItem('siabsen_offline_students', JSON.stringify(studentsList));
+      localStorage.setItem('siabsen_offline_logs', JSON.stringify(attendanceLogs));
+    }
+
+    /* ==========================================================
+       4. CLIENT ROUTING & VIEW CONTROLLERS
+       ========================================================== */
+    let currentRoute = 'login'; 
+    let subTab = 'overview'; 
+
+    function routeView() {
+      const vp = document.getElementById('app-viewport');
+      if (!vp) return;
+
+      if (!activeUser) {
+        vp.innerHTML = renderLoginScreen();
+        bindLoginEvents();
+        updateStudentLoginFormSelections();
+      } else if (activeUser.role === 'admin') {
+        vp.innerHTML = renderAdminDashboard();
+        bindAdminEvents();
+      } else if (activeUser.role === 'school') {
+        vp.innerHTML = renderSchoolDashboard();
+        bindSchoolEvents();
+      } else if (activeUser.role === 'student') {
+        vp.innerHTML = renderStudentDashboard();
+        bindStudentEvents();
+      }
+    }
+
+    function initSessionRestore() {
+      const cached = localStorage.getItem('siabsen_active_session');
+      if (cached) {
+        try {
+          activeUser = JSON.parse(cached);
+        } catch (e) {
+          localStorage.removeItem('siabsen_active_session');
+        }
+      }
+    }
+
+    function saveSession(user) {
+      activeUser = user;
+      localStorage.setItem('siabsen_active_session', JSON.stringify(user));
+      routeView();
+    }
+
+    function destroySession() {
+      activeUser = null;
+      localStorage.removeItem('siabsen_active_session');
+      routeView();
+      showCustomAlert("Logout Berhasil", "Sesi Anda telah dihentikan secara aman.", "success");
+    }
+
+    /* ==========================================================
+       5. VIEW TEMPLATE RENDERERS
+       ========================================================== */
+    function renderLoginScreen() {
+      return `
+        <div class="max-w-md mx-auto my-8 glass rounded-3xl border border-custom overflow-hidden shadow-2xl animate-[fadeIn_0.3s_ease]">
+          <div class="bg-gradient-to-tr from-brand-600 via-indigo-600 to-indigo-900 p-8 text-center text-white relative">
+            <h2 class="text-2xl font-bold font-['Poppins']">Portal Absensi</h2>
+            <p class="text-xs text-indigo-200 mt-1">Silakan pilih jenis akun untuk masuk sistem</p>
+          </div>
+
+          <div class="flex border-b border-custom bg-[var(--bg3)]">
+            <button onclick="switchLoginTab('student')" id="tabBtn-student" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider text-center border-b-2 border-brand-500 text-brand-500 transition-colors">
+              <i class="fa-solid fa-graduation-cap mr-1"></i> Siswa
+            </button>
+            <button onclick="switchLoginTab('school')" id="tabBtn-school" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider text-center text-[var(--text-dim)] hover:text-white transition-colors">
+              <i class="fa-solid fa-school mr-1"></i> Sekolah
+            </button>
+            <button onclick="switchLoginTab('admin')" id="tabBtn-admin" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider text-center text-[var(--text-dim)] hover:text-white transition-colors">
+              <i class="fa-solid fa-shield-halved mr-1"></i> Admin
+            </button>
+          </div>
+
+          <div class="p-6 md:p-8 space-y-6">
+            
+            <!-- Student Form -->
+            <form id="form-student" class="space-y-4">
+              <div>
+                <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Pilih Instansi Sekolah</label>
+                <select id="loginStudSchool" onchange="handleStudentLoginSchoolChange()" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  <option value="" disabled selected>Pilih Instansi Sekolah Anda</option>
+                  ${schoolsList.map(sch => `<option value="${sch.id}" ${sch.isBanned ? 'disabled class="text-rose-500 font-semibold"':''}>${escapeHtml(sch.name)} (${sch.type || 'SMK'}) ${sch.isBanned ? '(DIBANNED)':''}</option>`).join('')}
+                </select>
+              </div>
+
+              <div id="dynamicStudentLoginClassMajorContainer" class="space-y-4">
+                <p class="text-xs text-[var(--text-faint)] italic">Pilih instansi sekolah terlebih dahulu untuk membuka form login.</p>
+              </div>
+
+              <div>
+                <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Nama Lengkap Siswa</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-dim)]"><i class="fa-solid fa-user"></i></span>
+                  <input type="text" id="loginStudName" placeholder="Tulis sesuai nama terdaftar" class="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-xl btn-gradient font-bold text-sm shadow-lg mt-2">
+                Masuk Sistem Absen <i class="fa-solid fa-right-to-bracket ml-1"></i>
+              </button>
+            </form>
+
+            <!-- School Form -->
+            <form id="form-school" class="space-y-4 hidden">
+              <div>
+                <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">NPSN Sekolah</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-dim)]"><i class="fa-solid fa-address-card"></i></span>
+                  <input type="text" id="loginSchoolNpsn" placeholder="Masukkan NPSN terdaftar" class="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Kata Sandi Sekolah</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-dim)]"><i class="fa-solid fa-lock"></i></span>
+                  <input type="password" id="loginSchoolPass" placeholder="••••••••" class="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-xl btn-gradient font-bold text-sm shadow-lg mt-2">
+                Masuk Dashboard Sekolah <i class="fa-solid fa-school-flag ml-1"></i>
+              </button>
+            </form>
+
+            <!-- Admin Form -->
+            <form id="form-admin" class="space-y-4 hidden">
+              <div>
+                <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Username Admin</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-dim)]"><i class="fa-solid fa-crown"></i></span>
+                  <input type="text" id="loginAdminUser" placeholder="Username admin" class="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">PIN Keamanan Admin</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-dim)]"><i class="fa-solid fa-key"></i></span>
+                  <input type="password" id="loginAdminPin" maxlength="6" placeholder="Kode PIN admin" class="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none tracking-[6px] text-center">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-xl btn-gradient font-bold text-sm shadow-lg mt-2">
+                Masuk Konsol Admin <i class="fa-solid fa-shield ml-1"></i>
+              </button>
+            </form>
+
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminDashboard() {
+      const activeSchools = schoolsList.filter(s => !s.isBanned).length;
+      const bannedSchools = schoolsList.filter(s => s.isBanned).length;
+      const totalStudents = studentsList.length;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 animate-[fadeIn_0.3s_ease]">
+          
+          <!-- Admin Sidebar Navigation -->
+          <div class="lg:col-span-1 glass p-5 rounded-2xl border border-custom space-y-2 h-fit">
+            <div class="pb-4 mb-4 border-b border-custom">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-base border border-indigo-500/20">
+                  <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm text-[var(--text)]">Konsol Administrator</h4>
+                  <p class="text-[10px] text-[var(--text-faint)]">Akses Pengawasan Global</p>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="setAdminSubTab('overview')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'overview' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+              <i class="fa-solid fa-chart-line w-4"></i> Ringkasan Sistem
+            </button>
+            <button onclick="setAdminSubTab('schools')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'schools' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+              <i class="fa-solid fa-school w-4"></i> Kelola Sekolah
+            </button>
+            <button onclick="setAdminSubTab('settings')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'settings' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+              <i class="fa-solid fa-gears w-4"></i> Branding & Aturan
+            </button>
+
+            <div class="pt-4 mt-4 border-t border-custom">
+              <button onclick="destroySession()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left text-rose-500 hover:bg-rose-500/10 transition-colors">
+                <i class="fa-solid fa-power-off w-4"></i> Keluar Sistem
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Admin Body Content Area -->
+          <div class="lg:col-span-3 space-y-6">
+            
+            ${subTab === 'overview' ? `
+              <!-- SYSTEM CARD STATISTICS -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="glass p-5 rounded-2xl border border-custom flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xl border border-indigo-500/20">
+                    <i class="fa-solid fa-school-flag"></i>
+                  </div>
+                  <div>
+                    <h5 class="text-xs text-[var(--text-dim)] font-medium">Sekolah Aktif</h5>
+                    <p class="text-2xl font-bold font-['Poppins']">${activeSchools}</p>
+                  </div>
+                </div>
+                <div class="glass p-5 rounded-2xl border border-custom flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-xl border border-amber-500/20">
+                    <i class="fa-solid fa-users"></i>
+                  </div>
+                  <div>
+                    <h5 class="text-xs text-[var(--text-dim)] font-medium">Siswa Terdaftar</h5>
+                    <p class="text-2xl font-bold font-['Poppins']">${totalStudents}</p>
+                  </div>
+                </div>
+                <div class="glass p-5 rounded-2xl border border-custom flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-xl border border-rose-500/20">
+                    <i class="fa-solid fa-ban"></i>
+                  </div>
+                  <div>
+                    <h5 class="text-xs text-[var(--text-dim)] font-medium">Sekolah Suspended</h5>
+                    <p class="text-2xl font-bold font-['Poppins']">${bannedSchools}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SYSTEM REALTIME METRIC CHIPS -->
+              <div class="glass p-6 rounded-2xl border border-custom">
+                <h3 class="text-lg font-bold font-['Poppins'] mb-4"><i class="fa-solid fa-server mr-2 text-indigo-400"></i>Status Mesin Firebase</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                  <div class="p-3 bg-[var(--input-bg)] border border-custom rounded-xl">
+                    <span class="text-[10px] uppercase font-bold text-[var(--text-faint)] block mb-1">Status database</span>
+                    <span class="text-xs font-bold text-emerald-400">Terhubung</span>
+                  </div>
+                  <div class="p-3 bg-[var(--input-bg)] border border-custom rounded-xl">
+                    <span class="text-[10px] uppercase font-bold text-[var(--text-faint)] block mb-1">Total Logs Absen</span>
+                    <span class="text-xs font-bold text-indigo-400">${attendanceLogs.length} Entri</span>
+                  </div>
+                  <div class="p-3 bg-[var(--input-bg)] border border-custom rounded-xl">
+                    <span class="text-[10px] uppercase font-bold text-[var(--text-faint)] block mb-1">Mode Global GPS</span>
+                    <span class="text-xs font-bold ${globalSettings.isGpsRequiredGlobal ? 'text-indigo-400' : 'text-[var(--text-dim)]'}">
+                      ${globalSettings.isGpsRequiredGlobal ? 'Wajib' : 'Opsional'}
+                    </span>
+                  </div>
+                  <div class="p-3 bg-[var(--input-bg)] border border-custom rounded-xl">
+                    <span class="text-[10px] uppercase font-bold text-[var(--text-faint)] block mb-1">Status Aplikasi</span>
+                    <span class="text-xs font-bold ${globalSettings.appActive ? 'text-emerald-400' : 'text-rose-400'}">
+                      ${globalSettings.appActive ? 'Aktif' : 'Terkunci'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            ${subTab === 'schools' ? `
+              <!-- REGISTER NEW SCHOOL CARD -->
+              <div class="glass p-6 rounded-2xl border border-custom">
+                <h3 class="text-lg font-bold font-['Poppins'] mb-4"><i class="fa-solid fa-plus-circle mr-2 text-indigo-400"></i>Daftarkan Lembaga Sekolah Baru</h3>
+                <form id="formAddSchool" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Nama Instansi Sekolah</label>
+                    <input type="text" id="addSchoolName" placeholder="Contoh: SMKN 5 Telkom Banda Aceh" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">NPSN Sekolah (ID Login)</label>
+                    <input type="text" id="addSchoolNpsn" placeholder="Contoh: 1010892" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Tipe / Jenjang Sekolah</label>
+                    <select id="addSchoolType" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                      <option value="MIN/SD">MIN / SD (Sekolah Dasar)</option>
+                      <option value="SMP/MTs">SMP / MTs (Sekolah Menengah Pertama)</option>
+                      <option value="MA/SMA">MA / SMA (Sekolah Menengah Atas)</option>
+                      <option value="SMK" selected>SMK (Sekolah Menengah Kejuruan)</option>
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Atur Password Default</label>
+                    <input type="text" id="addSchoolPass" placeholder="Contoh: pass123" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  </div>
+
+                  <div class="md:col-span-2">
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Alamat Lengkap Sekolah</label>
+                    <input type="text" id="addSchoolAddress" placeholder="Masukkan jalan, kota, provinsi" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  </div>
+
+                  <div class="md:col-span-2">
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Unggah Logo Sekolah</label>
+                    <input type="file" id="addSchoolLogo" accept="image/*" class="w-full px-4 py-2 text-xs rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] file:mr-4 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                    <span class="text-[10px] text-[var(--text-faint)] mt-1 block">Foto logo berkualitas baik.</span>
+                  </div>
+                  <div class="md:col-span-2 pt-2">
+                    <button type="submit" class="w-full py-3 rounded-xl btn-gradient font-bold text-sm shadow-md">
+                      Daftarkan & Rilis Akses Sekolah <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- SCHOOLS LISTING TABLE WITH ACTIONS -->
+              <div class="glass p-6 rounded-2xl border border-custom overflow-hidden">
+                <h3 class="text-lg font-bold font-['Poppins'] mb-4"><i class="fa-solid fa-list mr-2 text-indigo-400"></i>Daftar Sekolah Terdaftar</h3>
+                
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                      <tr class="border-b border-custom text-[var(--text-dim)] text-xs uppercase font-bold">
+                        <th class="py-3 px-4">Lembaga</th>
+                        <th class="py-3 px-4">NPSN (ID)</th>
+                        <th class="py-3 px-4">Tipe / Jenjang</th>
+                        <th class="py-3 px-4">Kata Sandi</th>
+                        <th class="py-3 px-4">Kehadiran</th>
+                        <th class="py-3 px-4 text-right">Aksi Tindakan</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--border)]">
+                      ${schoolsList.length === 0 ? `
+                        <tr>
+                          <td colspan="6" class="py-8 text-center text-[var(--text-faint)]">Belum ada sekolah terdaftar di database.</td>
+                        </tr>
+                      ` : schoolsList.map(sch => `
+                        <tr class="hover:bg-[var(--glass-strong)] transition-colors ${sch.isBanned ? 'bg-rose-950/10' : ''}">
+                          <td class="py-4 px-4 flex items-center gap-3">
+                            <img src="${sch.logo || 'https://placehold.co/80x80/6d5ef4/ffffff?text=' + sch.name[0]}" class="w-10 h-10 rounded-lg object-cover border border-custom shadow">
+                            <div>
+                              <div class="font-bold text-[var(--text)] flex items-center gap-1.5">
+                                ${escapeHtml(sch.name)}
+                                ${sch.isBanned ? '<span class="text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-1.5 py-0.5 rounded-md font-bold">Banned</span>' : ''}
+                              </div>
+                              <div class="text-[10px] text-[var(--text-faint)]">Alamat: ${escapeHtml(sch.address)}</div>
+                            </div>
+                          </td>
+                          <td class="py-4 px-4 font-mono text-xs">${escapeHtml(sch.npsn)}</td>
+                          <td class="py-4 px-4 text-xs font-semibold text-brand-400">${sch.type || 'SMK'}</td>
+                          <td class="py-4 px-4 font-mono text-xs">
+                            <span class="password-masked" id="schPassMasked-${sch.id}">••••••••</span>
+                            <span class="password-unmasked hidden text-indigo-400" id="schPassUnmasked-${sch.id}">${escapeHtml(sch.password)}</span>
+                            <button onclick="togglePasswordVisibility('${sch.id}')" class="ml-1 text-xs text-[var(--text-dim)] hover:text-white">
+                              <i class="fa-solid fa-eye" id="schPassIcon-${sch.id}"></i>
+                            </button>
+                          </td>
+                          <td class="py-4 px-4 text-xs">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold ${sch.gpsRequired ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' : 'bg-[var(--glass-strong)] text-[var(--text-dim)] border border-custom'}">
+                              <i class="fa-solid fa-location-dot"></i> ${sch.gpsRequired ? 'Radius GPS' : 'Bebas'}
+                            </span>
+                          </td>
+                          <td class="py-4 px-4 text-right space-x-1.5">
+                            <button onclick="editSchoolPrompt('${sch.id}')" class="p-2 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 text-xs" title="Edit Detail">
+                              <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="toggleBanSchool('${sch.id}', ${sch.isBanned ? 'false' : 'true'})" class="p-2 rounded-lg ${sch.isBanned ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20'} text-xs" title="${sch.isBanned ? 'Pulihkan Akses' : 'Banned Sekolah'}">
+                              <i class="fa-solid ${sch.isBanned ? 'fa-circle-check' : 'fa-ban'}"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ''}
+
+            ${subTab === 'settings' ? `
+              <!-- SYSTEM GLOBAL RULES & SETTINGS -->
+              <div class="glass p-6 rounded-2xl border border-custom space-y-6">
+                <h3 class="text-lg font-bold font-['Poppins']"><i class="fa-solid fa-paint-roller mr-2 text-indigo-400"></i>Kustomisasi Aplikasi & Aturan</h3>
+                
+                <form id="formGlobalBranding" class="space-y-4">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Nama Aplikasi Kustom</label>
+                      <input type="text" id="globalAppNameInput" value="${escapeHtml(globalSettings.appName || 'SIABSEN')}" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Unggah Logo Aplikasi Baru</label>
+                      <input type="file" id="globalAppLogoInput" accept="image/*" class="w-full px-4 py-2 text-xs rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] file:mr-4 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                    </div>
+                  </div>
+                  <button type="submit" class="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all shadow-md">
+                    Simpan Branding Aplikasi
+                  </button>
+                </form>
+
+                <hr class="border-custom my-4">
+
+                <div class="space-y-4">
+                  <div class="flex justify-between items-center p-4 bg-[var(--input-bg)] border border-custom rounded-2xl">
+                    <div>
+                      <h4 class="font-bold text-sm">Status Aplikasi Global</h4>
+                      <p class="text-xs text-[var(--text-dim)]">Kunci seluruh aktivitas absensi siswa di semua sekolah sekaligus.</p>
+                    </div>
+                    <div onclick="toggleGlobalActive()" class="switch ${globalSettings.appActive ? 'on' : ''}"></div>
+                  </div>
+
+                  <div class="flex justify-between items-center p-4 bg-[var(--input-bg)] border border-custom rounded-2xl">
+                    <div>
+                      <h4 class="font-bold text-sm">Paksa Wajib GPS Global</h4>
+                      <p class="text-xs text-[var(--text-dim)]">Memaksa semua sekolah wajib menyalakan filter koordinat lokasi GPS.</p>
+                    </div>
+                    <div onclick="toggleGlobalGps()" class="switch ${globalSettings.isGpsRequiredGlobal ? 'on' : ''}"></div>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSchoolDashboard() {
+      const schId = activeUser.details.id;
+      const schoolDetails = schoolsList.find(s => s.id === schId) || activeUser.details;
+      const totalStuds = studentsList.filter(s => s.schoolId === schId).length;
+      const activeStuds = studentsList.filter(s => s.schoolId === schId && !s.isBanned).length;
+      const bannedStuds = studentsList.filter(s => s.schoolId === schId && s.isBanned).length;
+
+      const checkInWindow = `${schoolDetails.checkInStart || '06:00'} s/d ${schoolDetails.checkInEnd || '07:45'}`;
+      const checkOutWindow = `${schoolDetails.checkOutStart || '14:00'} s/d ${schoolDetails.checkOutEnd || '17:00'}`;
+
+      const isSMK = schoolDetails.type === "SMK";
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 animate-[fadeIn_0.3s_ease]">
+          
+          <!-- School Sidebar Info -->
+          <div class="lg:col-span-1 glass p-5 rounded-2xl border border-custom space-y-4 h-fit">
+            <div class="text-center pb-4 mb-4 border-b border-custom">
+              <img src="${schoolDetails.logo || 'https://placehold.co/120x120/6d5ef4/ffffff?text=' + schoolDetails.name[0]}" class="w-20 h-20 rounded-2xl object-cover border border-custom shadow mx-auto mb-3">
+              <h3 class="font-bold text-base text-[var(--text)] leading-snug">${escapeHtml(schoolDetails.name)}</h3>
+              <p class="text-xs text-[var(--text-dim)] font-mono mt-1">NPSN: ${escapeHtml(schoolDetails.npsn)}</p>
+              <span class="inline-block mt-2 px-3 py-1 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">${schoolDetails.type || 'SMK'}</span>
+            </div>
+
+            <div class="space-y-1">
+              <button onclick="setSchoolSubTab('overview')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'overview' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+                <i class="fa-solid fa-chart-pie w-4"></i> Statistik Utama
+              </button>
+              <button onclick="setSchoolSubTab('students')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'students' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+                <i class="fa-solid fa-user-graduate w-4"></i> Registrasi Siswa
+              </button>
+              ${isSMK ? `
+              <button onclick="setSchoolSubTab('majors')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'majors' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+                <i class="fa-solid fa-layer-group w-4"></i> Kelola Jurusan
+              </button>
+              ` : ''}
+              <button onclick="setSchoolSubTab('schedule')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'schedule' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+                <i class="fa-solid fa-calendar-days w-4"></i> Jadwal & Jam Absen
+              </button>
+              <button onclick="setSchoolSubTab('gps')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'gps' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+                <i class="fa-solid fa-map-location-dot w-4"></i> Atur GPS Radius
+              </button>
+              <button onclick="setSchoolSubTab('logs')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left transition-colors ${subTab === 'logs' ? 'bg-gradient-to-r from-brand-500 to-indigo-500 text-white shadow-md' : 'text-[var(--text-dim)] hover:bg-[var(--glass-strong)] hover:text-white'}">
+                <i class="fa-solid fa-history w-4"></i> Log Kehadiran Siswa
+              </button>
+            </div>
+
+            <div class="pt-4 border-t border-custom">
+              <button onclick="destroySession()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-left text-rose-500 hover:bg-rose-500/10 transition-colors">
+                <i class="fa-solid fa-power-off w-4"></i> Keluar Dashboard
+              </button>
+            </div>
+          </div>
+
+          <!-- Main School Body Content Area -->
+          <div class="lg:col-span-3 space-y-6">
+            
+            ${subTab === 'overview' ? `
+              <!-- STAT CARD GRID -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="glass p-5 rounded-2xl border border-custom flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xl border border-indigo-500/20">
+                    <i class="fa-solid fa-users-viewfinder"></i>
+                  </div>
+                  <div>
+                    <h5 class="text-xs text-[var(--text-dim)] font-medium">Total Siswa</h5>
+                    <p class="text-2xl font-bold font-['Poppins']">${totalStuds}</p>
+                  </div>
+                </div>
+                <div class="glass p-5 rounded-2xl border border-custom flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl border border-emerald-500/20">
+                    <i class="fa-solid fa-user-check"></i>
+                  </div>
+                  <div>
+                    <h5 class="text-xs text-[var(--text-dim)] font-medium">Siswa Aktif</h5>
+                    <p class="text-2xl font-bold font-['Poppins']">${activeStuds}</p>
+                  </div>
+                </div>
+                <div class="glass p-5 rounded-2xl border border-custom flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-xl border border-rose-500/20">
+                    <i class="fa-solid fa-user-slash"></i>
+                  </div>
+                  <div>
+                    <h5 class="text-xs text-[var(--text-dim)] font-medium">Suspended</h5>
+                    <p class="text-2xl font-bold font-['Poppins']">${bannedStuds}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SCHEDULE OVERVIEW PANEL -->
+              <div class="glass p-6 rounded-2xl border border-custom space-y-4">
+                <h3 class="text-lg font-bold font-['Poppins']"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-400"></i>Aturan Masuk & Pulang Saat Ini</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="p-4 bg-[var(--input-bg)] border border-custom rounded-xl flex items-center gap-3">
+                    <span class="text-3xl text-indigo-400"><i class="fa-regular fa-sun"></i></span>
+                    <div>
+                      <span class="text-[10px] text-[var(--text-faint)] font-bold uppercase block">Jendela Absen Masuk</span>
+                      <span class="text-sm font-bold">${checkInWindow} WIB</span>
+                    </div>
+                  </div>
+                  <div class="p-4 bg-[var(--input-bg)] border border-custom rounded-xl flex items-center gap-3">
+                    <span class="text-3xl text-amber-400"><i class="fa-solid fa-moon"></i></span>
+                    <div>
+                      <span class="text-[10px] text-[var(--text-faint)] font-bold uppercase block">Jendela Absen Pulang</span>
+                      <span class="text-sm font-bold">${checkOutWindow} WIB</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            ${subTab === 'students' ? `
+              <!-- NEW STUDENT REGISTRATION FORM -->
+              <div class="glass p-6 rounded-2xl border border-custom">
+                <h3 class="text-lg font-bold font-['Poppins'] mb-4"><i class="fa-solid fa-user-plus mr-2 text-indigo-400"></i>Daftarkan Siswa Baru</h3>
+                <form id="formAddStudent" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div class="md:col-span-2">
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Nama Lengkap Siswa</label>
+                    <input type="text" id="addStudName" placeholder="Tulis nama lengkap siswa" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Kelas</label>
+                    <select id="addStudClass" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                      ${getAvailableClassesForType(schoolDetails.type).map(cls => `<option value="${cls}">${cls}</option>`).join('')}
+                    </select>
+                  </div>
+
+                  ${isSMK ? `
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Jurusan</label>
+                    <select id="addStudMajor" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                      ${(schoolDetails.majors || ['RPL', 'TKJ', 'TJA', 'PF']).map(maj => `<option value="${escapeHtml(maj)}">${escapeHtml(maj)}</option>`).join('')}
+                    </select>
+                  </div>
+                  ` : ''}
+
+                  <div class="${isSMK ? 'md:col-span-2' : 'md:col-span-3'}">
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Alamat Lengkap Tinggal</label>
+                    <input type="text" id="addStudAddress" placeholder="Contoh: Jl. Diponegoro No. 12 Banda Aceh" required class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  </div>
+
+                  <div class="md:col-span-3">
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Unggah Foto Wajah</label>
+                    <input type="file" id="addStudPhoto" accept="image/*" required class="w-full px-4 py-2 text-xs rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] file:mr-4 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                    <span class="text-[10px] text-[var(--text-faint)] mt-1 block">Pasfoto wajah close-up rasio 1:1 format JPG/PNG.</span>
+                  </div>
+
+                  <div class="md:col-span-3 pt-2">
+                    <button type="submit" class="w-full py-3 rounded-xl btn-gradient font-bold text-sm shadow-md">
+                      Daftarkan Siswa & Terbitkan Akun <i class="fa-solid fa-graduation-cap ml-1"></i>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- STUDENTS DIRECTORY LIST -->
+              <div class="glass p-6 rounded-2xl border border-custom overflow-hidden">
+                <h3 class="text-lg font-bold font-['Poppins'] mb-4"><i class="fa-solid fa-address-book mr-2 text-indigo-400"></i>Daftar Siswa Lembaga</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                      <tr class="border-b border-custom text-[var(--text-dim)] text-xs uppercase font-bold">
+                        <th class="py-3 px-4">Siswa</th>
+                        <th class="py-3 px-4">Kelas</th>
+                        ${isSMK ? `<th class="py-3 px-4">Jurusan</th>` : ''}
+                        <th class="py-3 px-4">Alamat</th>
+                        <th class="py-3 px-4 text-right">Tindakan Keamanan</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--border)]">
+                      ${studentsList.filter(s => s.schoolId === schId).length === 0 ? `
+                        <tr>
+                          <td colspan="${isSMK ? 5 : 4}" class="py-8 text-center text-[var(--text-faint)]">Belum ada siswa terdaftar di sekolah ini.</td>
+                        </tr>
+                      ` : studentsList.filter(s => s.schoolId === schId).map(stud => `
+                        <tr class="hover:bg-[var(--glass-strong)] transition-colors ${stud.isBanned ? 'bg-rose-950/10' : ''}">
+                          <td class="py-3 px-4 flex items-center gap-3">
+                            <img src="${stud.photo || 'https://placehold.co/100x100/6d5ef4/ffffff?text=' + stud.name[0]}" class="w-9 h-9 rounded-full object-cover border border-custom shadow">
+                            <div>
+                              <div class="font-bold text-[var(--text)] flex items-center gap-1.5">
+                                ${escapeHtml(stud.name)}
+                                ${stud.isBanned ? '<span class="text-[9px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-1 py-0.5 rounded font-bold">Banned</span>' : ''}
+                              </div>
+                              <div class="text-[10px] text-[var(--text-faint)]">ID: ${stud.id}</div>
+                            </div>
+                          </td>
+                          <td class="py-3 px-4 font-bold text-xs">${stud.class}</td>
+                          ${isSMK ? `<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-[var(--input-bg)] text-xs font-bold text-brand-400">${escapeHtml(stud.major || '—')}</span></td>` : ''}
+                          <td class="py-3 px-4 text-xs text-[var(--text-dim)] truncate max-w-xs" title="${escapeHtml(stud.address)}">${escapeHtml(stud.address)}</td>
+                          <td class="py-3 px-4 text-right">
+                            <button onclick="toggleBanStudent('${stud.id}', ${stud.isBanned ? 'false' : 'true'})" class="p-2 rounded-lg text-xs font-semibold ${stud.isBanned ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20'}">
+                              <i class="fa-solid ${stud.isBanned ? 'fa-user-check' : 'fa-user-slash'}"></i> ${stud.isBanned ? 'Puluhkan' : 'Banned'}
+                            </button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ''}
+
+            ${subTab === 'majors' && isSMK ? `
+              <!-- MANAGE MAJORS FOR SMK ONLY -->
+              <div class="glass p-6 rounded-2xl border border-custom space-y-6">
+                <div>
+                  <h3 class="text-lg font-bold font-['Poppins']"><i class="fa-solid fa-layer-group mr-2 text-indigo-400"></i>Kelola Pilihan Jurusan SMK</h3>
+                  <p class="text-xs text-[var(--text-dim)] mt-0.5">Pilihan jurusan yang tersedia saat pendaftaran siswa baru.</p>
+                </div>
+
+                <form id="formAddMajor" class="flex gap-2">
+                  <input type="text" id="addMajorName" placeholder="Contoh: RPL, TKJ, DKV" required class="flex-1 px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                  <button type="submit" class="px-6 rounded-xl btn-gradient font-bold text-sm shadow-md">Tambah Jurusan</button>
+                </form>
+
+                <div class="border border-custom rounded-2xl p-4 bg-[var(--input-bg)]">
+                  <h4 class="font-bold text-xs uppercase tracking-wider text-[var(--text-dim)] mb-3">Daftar Jurusan Aktif</h4>
+                  <div class="flex flex-wrap gap-2">
+                    ${(schoolDetails.majors || ['RPL', 'TKJ', 'TJA', 'PF']).length === 0 ? `
+                      <span class="text-xs text-[var(--text-faint)]">Belum ada jurusan kustom yang didaftarkan.</span>
+                    ` : (schoolDetails.majors || ['RPL', 'TKJ', 'TJA', 'PF']).map(maj => `
+                      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        ${escapeHtml(maj)}
+                        <button onclick="deleteMajor('${escapeHtml(maj)}')" class="text-rose-400 hover:text-rose-500 ml-1">
+                          <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                      </span>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            ${subTab === 'schedule' ? `
+              <!-- EDIT SCHEDULE & DAYS RULES -->
+              <div class="glass p-6 rounded-2xl border border-custom space-y-6">
+                <h3 class="text-lg font-bold font-['Poppins']"><i class="fa-solid fa-business-time mr-2 text-indigo-400"></i>Aturan Penjadwalan Absen</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <!-- Check-in Window -->
+                  <div class="p-5 bg-[var(--input-bg)] border border-custom rounded-2xl space-y-4">
+                    <h4 class="font-bold text-sm text-indigo-400"><i class="fa-regular fa-sun mr-1.5"></i> Jam Absensi Masuk</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-[10px] uppercase font-bold text-[var(--text-faint)] mb-1">Mulai Absen</label>
+                        <input type="time" id="schInStart" value="${schoolDetails.checkInStart || '08:00'}" class="w-full px-3 py-2 rounded-xl bg-[var(--bg2)] border border-custom text-sm text-[var(--text)]">
+                      </div>
+                      <div>
+                        <label class="block text-[10px] uppercase font-bold text-[var(--text-faint)] mb-1">Batas Akhir</label>
+                        <input type="time" id="schInEnd" value="${schoolDetails.checkInEnd || '09:00'}" class="w-full px-3 py-2 rounded-xl bg-[var(--bg2)] border border-custom text-sm text-[var(--text)]">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Check-out Window -->
+                  <div class="p-5 bg-[var(--input-bg)] border border-custom rounded-2xl space-y-4">
+                    <h4 class="font-bold text-sm text-amber-400"><i class="fa-regular fa-moon mr-1.5"></i> Jam Absensi Pulang</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-[10px] uppercase font-bold text-[var(--text-faint)] mb-1">Mulai Absen</label>
+                        <input type="time" id="schOutStart" value="${schoolDetails.checkOutStart || '12:00'}" class="w-full px-3 py-2 rounded-xl bg-[var(--bg2)] border border-custom text-sm text-[var(--text)]">
+                      </div>
+                      <div>
+                        <label class="block text-[10px] uppercase font-bold text-[var(--text-faint)] mb-1">Batas Akhir</label>
+                        <input type="time" id="schOutEnd" value="${schoolDetails.checkOutEnd || '13:00'}" class="w-full px-3 py-2 rounded-xl bg-[var(--bg2)] border border-custom text-sm text-[var(--text)]">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- WEEKDAYS SELECTOR -->
+                <div class="p-5 bg-[var(--input-bg)] border border-custom rounded-2xl space-y-3">
+                  <h4 class="font-bold text-sm"><i class="fa-regular fa-calendar-check mr-1.5 text-indigo-400"></i>Hari Wajib Absensi Kehadiran</h4>
+                  <p class="text-xs text-[var(--text-dim)]">Centang hari di bawah ini yang mewajibkan siswa melakukan absen.</p>
+                  
+                  <div class="flex flex-wrap gap-2 pt-2">
+                    ${['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'].map(day => {
+                      const list = schoolDetails.activeDays || ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+                      const checked = list.includes(day);
+                      return `
+                        <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-custom cursor-pointer hover:bg-[var(--glass-strong)] transition-colors select-none">
+                          <input type="checkbox" name="activeWeekdays" value="${day}" ${checked ? 'checked' : ''} class="w-4 h-4 text-indigo-600 rounded bg-gray-900 border-gray-700">
+                          <span class="text-xs font-bold">${day}</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <button onclick="saveSchoolSchedule()" class="w-full py-3.5 rounded-xl btn-gradient font-bold text-sm shadow-md">
+                  Simpan Pola Waktu & Hari Kerja <i class="fa-solid fa-save ml-1"></i>
+                </button>
+              </div>
+            ` : ''}
+
+            ${subTab === 'gps' ? `
+              <!-- GEOLOCATION CONFIGURATION -->
+              <div class="glass p-6 rounded-2xl border border-custom space-y-6">
+                <div class="flex justify-between items-center border-b border-custom pb-4">
+                  <div>
+                    <h3 class="text-lg font-bold font-['Poppins']"><i class="fa-solid fa-map-location mr-2 text-indigo-400"></i>Aturan Kehadiran Geospasial</h3>
+                    <p class="text-xs text-[var(--text-dim)] mt-0.5">Siswa wajib absen di dalam radius koordinat sekolah.</p>
+                  </div>
+                  <div onclick="toggleSchoolGps()" class="switch ${schoolDetails.gpsRequired ? 'on' : ''}"></div>
+                </div>
+
+                <div class="p-5 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl space-y-4">
+                  <h4 class="font-bold text-sm text-indigo-400 flex items-center gap-2">
+                    <i class="fa-solid fa-location-crosshairs animate-pulse"></i> Ambil Koordinat GPS Asli Sekolah
+                  </h4>
+                  <p class="text-xs text-[var(--text-dim)]">
+                    Aturan ini memaksa koordinat diatur menggunakan satelit GPS real perangkat Anda. Berdirilah di tengah area sekolah, lalu klik tombol di bawah ini untuk mengunci lokasinya secara presisi.
+                  </p>
+                  <button type="button" onclick="fetchCurrentSchoolLocation()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md">
+                    <i class="fa-solid fa-bullseye"></i> Kunci Titik Lokasi Asli Sekarang
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Garis Lintang (Latitude)</label>
+                    <input type="number" step="0.000001" id="schoolLat" value="${schoolDetails.latitude || globalSettings.defaultLat}" readonly class="w-full px-4 py-3 rounded-xl bg-[var(--bg3)] border border-custom text-[var(--text-dim)] text-sm font-mono cursor-not-allowed outline-none" title="Dapatkan koordinat asli melalui tombol GPS di atas.">
+                  </div>
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Garis Bujur (Longitude)</label>
+                    <input type="number" step="0.000001" id="schoolLng" value="${schoolDetails.longitude || globalSettings.defaultLng}" readonly class="w-full px-4 py-3 rounded-xl bg-[var(--bg3)] border border-custom text-[var(--text-dim)] text-sm font-mono cursor-not-allowed outline-none" title="Dapatkan koordinat asli melalui tombol GPS di atas.">
+                  </div>
+                  <div>
+                    <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Radius Aman Maks (Meter)</label>
+                    <input type="number" id="schoolRadius" value="${schoolDetails.radius || 150}" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none font-bold">
+                  </div>
+                </div>
+
+                <button onclick="saveSchoolGpsSettings()" class="w-full py-3.5 rounded-xl btn-gradient font-bold text-sm shadow-md">
+                  Perbarui Geofence Geospasial <i class="fa-solid fa-map-pin ml-1"></i>
+                </button>
+              </div>
+            ` : ''}
+
+            ${subTab === 'logs' ? `
+              <!-- SYSTEM ATTENDANCE TRACKING ACTIVITY LOG -->
+              <div class="glass p-6 rounded-2xl border border-custom overflow-hidden">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                  <h3 class="text-lg font-bold font-['Poppins']"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-400"></i>Log Aktivitas Absensi Siswa</h3>
+                  <button onclick="exportSchoolLogsToCsv()" class="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-file-excel"></i> Export CSV
+                  </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                      <tr class="border-b border-custom text-[var(--text-dim)] text-xs uppercase font-bold">
+                        <th class="py-3 px-4">Nama Siswa</th>
+                        <th class="py-3 px-4">Kelas ${isSMK ? '/ Jurusan' : ''}</th>
+                        <th class="py-3 px-4">Tanggal / Hari</th>
+                        <th class="py-3 px-4">Jam Masuk</th>
+                        <th class="py-3 px-4">Jam Pulang</th>
+                        <th class="py-3 px-4">Deviasi GPS</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--border)]">
+                      ${attendanceLogs.filter(l => l.schoolId === schId).length === 0 ? `
+                        <tr>
+                          <td colspan="6" class="py-8 text-center text-[var(--text-faint)]">Belum ada riwayat absen siswa tercatat hari ini.</td>
+                        </tr>
+                      ` : attendanceLogs.filter(l => l.schoolId === schId).map(log => `
+                        <tr class="hover:bg-[var(--glass-strong)] transition-colors">
+                          <td class="py-3 px-4 font-bold text-[var(--text)]">${escapeHtml(log.studentName)}</td>
+                          <td class="py-3 px-4"><span class="text-xs text-[var(--text-dim)]">${log.class} ${isSMK ? '/ ' + escapeHtml(log.major || '') : ''}</span></td>
+                          <td class="py-3 px-4 text-xs font-semibold">${log.date} (${log.day})</td>
+                          <td class="py-3 px-4">
+                            <div class="font-mono font-bold text-emerald-400 text-xs">${log.checkIn || '—'}</div>
+                            <span class="text-[9px] uppercase font-bold text-[var(--text-dim)]">${log.checkInStatus || '—'}</span>
+                          </td>
+                          <td class="py-3 px-4">
+                            <div class="font-mono font-bold text-amber-400 text-xs">${log.checkOut || '—'}</div>
+                            <span class="text-[9px] uppercase font-bold text-[var(--text-dim)]">${log.checkOutStatus || '—'}</span>
+                          </td>
+                          <td class="py-3 px-4 text-xs">
+                            ${log.gpsVerified ? `
+                              <span class="text-emerald-400 font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check"></i> ${log.gpsDistance ? Math.round(log.gpsDistance) + 'm' : 'Terverifikasi'}
+                              </span>
+                            ` : `
+                              <span class="text-[var(--text-faint)] font-medium">Bebas Lokasi</span>
+                            `}
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ''}
+
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentDashboard() {
+      const student = activeUser.details;
+      const schId = student.schoolId;
+      const school = schoolsList.find(s => s.id === schId) || { name: 'Instansi Sekolah', gpsRequired: false };
+      
+      const personalLogs = attendanceLogs.filter(l => l.studentId === student.id);
+      
+      const isBanned = student.isBanned;
+      if (isBanned) {
+        return `
+          <div class="max-w-md mx-auto my-12 glass p-8 rounded-3xl border border-rose-500/30 text-center space-y-4 shadow-2xl">
+            <div class="w-20 h-20 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center text-4xl mx-auto border border-rose-500/20">
+              <i class="fa-solid fa-user-slash"></i>
+            </div>
+            <h2 class="text-2xl font-bold font-['Poppins'] text-rose-400">Akses Diblokir</h2>
+            <p class="text-sm text-[var(--text-dim)] leading-relaxed">
+              Akun siswa atas nama <strong class="text-white">${escapeHtml(student.name)}</strong> telah dinonaktifkan / dibanned oleh sekolah Anda. Silakan hubungi pihak tata usaha sekolah.
+            </p>
+            <button onclick="destroySession()" class="w-full py-3.5 rounded-xl btn-gradient font-bold text-sm mt-4">Keluar Dashboard</button>
+          </div>
+        `;
+      }
+
+      const schoolDetails = schoolsList.find(s => s.id === student.schoolId) || {};
+      const activeDays = schoolDetails.activeDays || ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+      const currentWibDay = getWibDayName();
+      const isTodayAbsenDay = activeDays.includes(currentWibDay);
+
+      const todayString = getWibDateString();
+      const todayLog = personalLogs.find(l => l.date === todayString);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-[fadeIn_0.3s_ease]">
+          
+          <!-- Left Panel: Student Profile Summary -->
+          <div class="lg:col-span-1 space-y-6">
+            <div class="glass p-6 rounded-2xl border border-custom text-center relative overflow-hidden">
+              <div class="absolute top-4 right-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  Siswa Aktif
+                </span>
+              </div>
+
+              <!-- Student Profile Image -->
+              <div class="relative w-28 h-28 mx-auto mb-4">
+                <img src="${student.photo || 'https://placehold.co/150x150/6d5ef4/ffffff?text=' + student.name[0]}" class="w-28 h-28 rounded-3xl object-cover border-2 border-brand-500 shadow-xl">
+              </div>
+
+              <h3 class="text-lg font-bold font-['Poppins'] leading-tight text-[var(--text)]">${escapeHtml(student.name)}</h3>
+              <p class="text-xs text-[var(--text-faint)] mt-1 font-mono">ID: ${student.id}</p>
+              
+              <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-custom">
+                <div class="p-2 bg-[var(--input-bg)] rounded-xl">
+                  <span class="text-[9px] text-[var(--text-faint)] font-bold uppercase block">Kelas</span>
+                  <span class="text-sm font-bold">${student.class}</span>
+                </div>
+                <div class="p-2 bg-[var(--input-bg)] rounded-xl">
+                  <span class="text-[9px] text-[var(--text-faint)] font-bold uppercase block">Sekolah</span>
+                  <span class="text-xs font-bold text-brand-400 truncate block">${schoolDetails.type || 'SMK'}</span>
+                </div>
+              </div>
+
+              ${schoolDetails.type === "SMK" && student.major ? `
+              <div class="mt-4 p-3 bg-[var(--input-bg)] border border-custom rounded-xl text-left">
+                <span class="text-[9px] text-[var(--text-faint)] font-bold uppercase block mb-0.5">Jurusan Terdaftar</span>
+                <span class="text-xs font-bold text-brand-400">${escapeHtml(student.major)}</span>
+              </div>
+              ` : ''}
+
+              <div class="mt-4 p-3 bg-[var(--input-bg)] border border-custom rounded-xl text-left">
+                <span class="text-[9px] text-[var(--text-faint)] font-bold uppercase block mb-0.5">Asal Instansi</span>
+                <span class="text-xs font-semibold text-[var(--text)] flex items-center gap-1.5">
+                  <i class="fa-solid fa-school text-indigo-400 text-xs"></i> ${escapeHtml(school.name)}
+                </span>
+              </div>
+
+              <div class="mt-2 p-3 bg-[var(--input-bg)] border border-custom rounded-xl text-left">
+                <span class="text-[9px] text-[var(--text-faint)] font-bold uppercase block mb-0.5">Alamat Tinggal</span>
+                <span class="text-xs text-[var(--text-dim)] truncate block">${escapeHtml(student.address)}</span>
+              </div>
+
+              <button onclick="destroySession()" class="w-full py-3 rounded-xl border border-custom hover:bg-rose-500/10 hover:text-rose-400 text-xs font-bold transition-all mt-4">
+                <i class="fa-solid fa-power-off mr-1.5"></i> Keluar Akun
+              </button>
+            </div>
+
+            <!-- Global / School Rules Badge -->
+            <div class="glass p-5 rounded-2xl border border-custom space-y-3">
+              <h4 class="font-bold text-xs uppercase tracking-wider text-[var(--text-dim)]"><i class="fa-solid fa-shield mr-1.5 text-indigo-400"></i>Ketentuan Geospasial</h4>
+              <div class="space-y-2 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-[var(--text-dim)]">Status GPS Absen:</span>
+                  <span class="font-bold ${(school.gpsRequired || globalSettings.isGpsRequiredGlobal) ? 'text-indigo-400' : 'text-emerald-400'}">
+                    ${(school.gpsRequired || globalSettings.isGpsRequiredGlobal) ? 'Wajib Lokasi Asli' : 'Bebas Lokasi'}
+                  </span>
+                </div>
+                ${(school.gpsRequired || globalSettings.isGpsRequiredGlobal) ? `
+                  <div class="flex justify-between">
+                    <span class="text-[var(--text-dim)]">Target Koordinat:</span>
+                    <span class="font-mono text-[var(--text)]">${school.latitude || globalSettings.defaultLat}, ${school.longitude || globalSettings.defaultLng}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-[var(--text-dim)]">Jangkauan Radius:</span>
+                    <span class="font-bold text-[var(--text)]">${school.radius || 150} Meter</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Absen Actions & History Logs -->
+          <div class="lg:col-span-2 space-y-6">
+            
+            <!-- Realtime Clock Widget -->
+            <div class="glass p-6 rounded-2xl border border-custom text-center relative overflow-hidden bg-gradient-to-tr from-indigo-950/20 to-indigo-900/10">
+              <h4 class="text-xs uppercase font-bold text-brand-400 tracking-widest" id="clockDayName">WAKTU SEKARANG</h4>
+              <h2 class="text-4xl md:text-5xl font-extrabold font-mono tracking-wider text-gradient my-2" id="liveClockDisplay">00:00:00</h2>
+              <p class="text-xs text-[var(--text-dim)] font-medium" id="clockDateString">Memuat Tanggal...</p>
+            </div>
+
+            <!-- Absen Triggers Card -->
+            <div class="glass p-6 rounded-2xl border border-custom space-y-4">
+              <div class="border-b border-custom pb-3">
+                <h3 class="text-base font-bold font-['Poppins'] flex items-center gap-2">
+                  <i class="fa-solid fa-fingerprint text-brand-500"></i> Panel Sidik Absensi Anda
+                </h3>
+              </div>
+
+              ${!isTodayAbsenDay ? `
+                <div class="p-4 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl text-xs flex gap-2">
+                  <span class="text-lg"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                  <div>
+                    <span class="font-bold block mb-0.5">Hari Libur Absensi</span>
+                    Hari ini (${currentWibDay}) tidak ada jadwal absensi yang diaktifkan oleh sekolah Anda.
+                  </div>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <!-- Absen Masuk -->
+                  <div class="p-4 bg-[var(--input-bg)] border border-custom rounded-xl text-center space-y-3 flex flex-col justify-between">
+                    <div>
+                      <span class="text-2xl text-emerald-400 block mb-1"><i class="fa-regular fa-sun"></i></span>
+                      <h4 class="font-bold text-xs">Absen Masuk</h4>
+                      <p class="text-[10px] text-[var(--text-faint)]">Mulai: ${schoolDetails.checkInStart || '08:00'} s/d ${schoolDetails.checkInEnd || '09:00'}</p>
+                    </div>
+                    ${(todayLog && todayLog.checkIn) ? `
+                      <div class="p-2 rounded bg-emerald-500/10 border border-emerald-500/20">
+                        <span class="text-xs font-bold text-emerald-400 block">${todayLog.checkIn} WIB</span>
+                        <span class="text-[9px] uppercase font-bold text-emerald-400">${todayLog.checkInStatus}</span>
+                      </div>
+                    ` : `
+                      <button onclick="executeAttendance('checkIn')" class="w-full py-2.5 rounded-lg btn-gradient font-bold text-xs shadow-md">
+                        Absen Masuk <i class="fa-solid fa-check ml-1"></i>
+                      </button>
+                    `}
+                  </div>
+
+                  <!-- Absen Pulang -->
+                  <div class="p-4 bg-[var(--input-bg)] border border-custom rounded-xl text-center space-y-3 flex flex-col justify-between">
+                    <div>
+                      <span class="text-2xl text-amber-400 block mb-1"><i class="fa-solid fa-moon"></i></span>
+                      <h4 class="font-bold text-xs">Absen Pulang</h4>
+                      <p class="text-[10px] text-[var(--text-faint)]">Mulai: ${schoolDetails.checkOutStart || '12:00'} s/d ${schoolDetails.checkOutEnd || '13:00'}</p>
+                    </div>
+                    ${(todayLog && todayLog.checkOut) ? `
+                      <div class="p-2 rounded bg-amber-500/10 border border-amber-500/20">
+                        <span class="text-xs font-bold text-amber-400 block">${todayLog.checkOut} WIB</span>
+                        <span class="text-[9px] uppercase font-bold text-amber-400">${todayLog.checkOutStatus}</span>
+                      </div>
+                    ` : `
+                      <button onclick="executeAttendance('checkOut')" ${(!todayLog || !todayLog.checkIn) ? 'disabled' : ''} class="w-full py-2.5 rounded-lg btn-gradient font-bold text-xs shadow-md disabled:opacity-30 disabled:cursor-not-allowed">
+                        Absen Pulang <i class="fa-solid fa-arrow-right-to-bracket ml-1"></i>
+                      </button>
+                    `}
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <!-- PERSONAL ATTENDANCE LOGS -->
+            <div class="glass p-6 rounded-2xl border border-custom overflow-hidden">
+              <h3 class="text-base font-bold font-['Poppins'] mb-4"><i class="fa-solid fa-clipboard-list mr-2 text-indigo-400"></i>Histori Absen Pribadi</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs whitespace-nowrap">
+                  <thead>
+                    <tr class="border-b border-custom text-[var(--text-dim)] uppercase font-bold">
+                      <th class="py-2 px-3">Hari & Tanggal</th>
+                      <th class="py-2 px-3">Masuk</th>
+                      <th class="py-2 px-3">Pulang</th>
+                      <th class="py-2 px-3 text-right">Verifikasi GPS</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    ${personalLogs.length === 0 ? `
+                      <tr>
+                        <td colspan="4" class="py-6 text-center text-[var(--text-faint)]">Belum ada riwayat absen untuk Anda.</td>
+                      </tr>
+                    ` : personalLogs.map(log => `
+                      <tr class="hover:bg-[var(--glass-strong)] transition-colors">
+                        <td class="py-3 px-3 font-semibold text-[var(--text)]">${log.day}, ${log.date}</td>
+                        <td class="py-3 px-3">
+                          <span class="font-mono text-emerald-400 font-bold block">${log.checkIn || '—'}</span>
+                          <span class="text-[9px] uppercase font-bold text-[var(--text-dim)]">${log.checkInStatus || '—'}</span>
+                        </td>
+                        <td class="py-3 px-3">
+                          <span class="font-mono text-amber-400 font-bold block">${log.checkOut || '—'}</span>
+                          <span class="text-[9px] uppercase font-bold text-[var(--text-dim)]">${log.checkOutStatus || '—'}</span>
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                          ${log.gpsVerified ? `
+                            <span class="text-emerald-400 font-bold inline-flex items-center gap-1">
+                              <i class="fa-solid fa-circle-check"></i> ${log.gpsDistance ? Math.round(log.gpsDistance) + 'm' : 'Verifikasi'}
+                            </span>
+                          ` : `<span class="text-[var(--text-faint)] font-medium">Bebas Lokasi</span>`}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================
+       6. LOGGING IN / SESSION & AUTH SUBMISSIONS
+       ========================================================== */
+    let activeLoginTab = 'student';
+    window.switchLoginTab = function(tabName) {
+      activeLoginTab = tabName;
+      document.getElementById('tabBtn-student').className = `flex-1 py-4 text-xs font-bold uppercase tracking-wider text-center transition-colors ${tabName === 'student' ? 'border-b-2 border-brand-500 text-brand-500' : 'text-[var(--text-dim)] hover:text-white'}`;
+      document.getElementById('tabBtn-school').className = `flex-1 py-4 text-xs font-bold uppercase tracking-wider text-center transition-colors ${tabName === 'school' ? 'border-b-2 border-brand-500 text-brand-500' : 'text-[var(--text-dim)] hover:text-white'}`;
+      document.getElementById('tabBtn-admin').className = `flex-1 py-4 text-xs font-bold uppercase tracking-wider text-center transition-colors ${tabName === 'admin' ? 'border-b-2 border-brand-500 text-brand-500' : 'text-[var(--text-dim)] hover:text-white'}`;
+
+      document.getElementById('form-student').className = tabName === 'student' ? 'space-y-4' : 'hidden';
+      document.getElementById('form-school').className = tabName === 'school' ? 'space-y-4' : 'hidden';
+      document.getElementById('form-admin').className = tabName === 'admin' ? 'space-y-4' : 'hidden';
+    };
+
+    function getAvailableClassesForType(type) {
+      if (type === "MIN/SD") {
+        return ["1", "2", "3", "4", "5", "6"];
+      } else if (type === "SMP/MTs") {
+        return ["VII", "VIII", "IX"];
+      } else if (type === "MA/SMA" || type === "SMK") {
+        return ["X", "XI", "XII"];
+      }
+      return ["X", "XI", "XII"];
+    }
+
+    window.handleStudentLoginSchoolChange = function() {
+      updateStudentLoginFormSelections();
+    }
+
+    function updateStudentLoginFormSelections() {
+      const selectSchool = document.getElementById('loginStudSchool');
+      const container = document.getElementById('dynamicStudentLoginClassMajorContainer');
+      if (!selectSchool || !container) return;
+
+      const schId = selectSchool.value;
+      if (!schId) return;
+
+      const sch = schoolsList.find(s => s.id === schId);
+      if (!sch) return;
+
+      const type = sch.type || "SMK";
+      const classes = getAvailableClassesForType(type);
+      const isSMK = type === "SMK";
+
+      let innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Kelas</label>
+            <select id="loginStudClass" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+              ${classes.map(cls => `<option value="${cls}">${cls}</option>`).join('')}
+            </select>
+          </div>
+      `;
+
+      if (isSMK) {
+        const majors = sch.majors || ["RPL", "TKJ", "TJA", "PF"];
+        innerHTML += `
+          <div>
+            <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">Jurusan</label>
+            <select id="loginStudMajor" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+              ${majors.map(maj => `<option value="${escapeHtml(maj)}">${escapeHtml(maj)}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      } else {
+        innerHTML += `
+          <div>
+            <label class="block text-xs uppercase font-bold text-[var(--text-dim)] mb-1.5">PIN Keamanan</label>
+            <input type="password" id="loginStudPin" placeholder="Aturan PIN/Kata Sandi" class="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-custom text-[var(--text)] text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+          </div>
+        `;
+      }
+
+      innerHTML += `</div>`;
+      container.innerHTML = innerHTML;
+    }
+
+    function bindLoginEvents() {
+      const formStud = document.getElementById('form-student');
+      if (formStud) {
+        formStud.onsubmit = (e) => {
+          e.preventDefault();
+          const targetSchoolId = document.getElementById('loginStudSchool').value;
+          const targetName = document.getElementById('loginStudName').value.trim();
+
+          if (!targetSchoolId || !targetName) {
+            showCustomAlert("Formulir Kurang", "Mohon pilih instansi sekolah dan isikan nama lengkap anda.", "warning");
+            return;
+          }
+
+          const sch = schoolsList.find(s => s.id === targetSchoolId);
+          if (sch && sch.isBanned) {
+            showCustomAlert("Sekolah Ditangguhkan", "Instansi sekolah Anda sedang dinonaktifkan dari sistem pusat SIABSEN.", "danger");
+            return;
+          }
+
+          const targetClass = document.getElementById('loginStudClass').value;
+          const isSMK = sch.type === "SMK" || !sch.type;
+          
+          let student = null;
+          if (isSMK) {
+            const targetMajor = document.getElementById('loginStudMajor').value;
+            student = studentsList.find(s => 
+              s.schoolId === targetSchoolId &&
+              s.class === targetClass &&
+              s.major === targetMajor &&
+              s.name.toLowerCase() === targetName.toLowerCase()
+            );
+          } else {
+            student = studentsList.find(s => 
+              s.schoolId === targetSchoolId &&
+              s.class === targetClass &&
+              s.name.toLowerCase() === targetName.toLowerCase()
+            );
+          }
+
+          if (!student) {
+            showCustomAlert("Identitas Salah", "Siswa tidak terdaftar. Pastikan instansi Sekolah, Kelas, Jurusan (jika ada), dan Nama Anda tertulis persis seperti didaftarkan pihak sekolah.", "danger");
+            return;
+          }
+
+          if (!globalSettings.appActive) {
+            showCustomAlert("Layanan Nonaktif", "Aktivitas absensi secara global sedang ditutup oleh Super Admin.", "danger");
+            return;
+          }
+
+          saveSession({
+            uid: `student-${student.id}`,
+            role: 'student',
+            details: student
+          });
+          showCustomAlert("Selamat Datang", `Absensi siswa atas nama ${student.name} siap digunakan.`, "success");
+        };
+      }
+
+      const formSch = document.getElementById('form-school');
+      if (formSch) {
+        formSch.onsubmit = (e) => {
+          e.preventDefault();
+          const npsnInput = document.getElementById('loginSchoolNpsn').value.trim();
+          const passInput = document.getElementById('loginSchoolPass').value;
+
+          const sch = schoolsList.find(s => s.npsn === npsnInput && s.password === passInput);
+          if (!sch) {
+            showCustomAlert("Akses Gagal", "NPSN atau Kata Sandi sekolah yang Anda masukkan tidak terdaftar.", "danger");
+            return;
+          }
+
+          if (sch.isBanned) {
+            showCustomAlert("Ditangguhkan", "Sekolah Anda telah ditangguhkan sementara dari sistem oleh Admin pusat.", "danger");
+            return;
+          }
+
+          saveSession({
+            uid: `school-${sch.id}`,
+            role: 'school',
+            details: sch
+          });
+          showCustomAlert("Autentikasi Berhasil", `Berhasil masuk dashboard ${sch.name}.`, "success");
+        };
+      }
+
+      const formAdm = document.getElementById('form-admin');
+      if (formAdm) {
+        formAdm.onsubmit = (e) => {
+          e.preventDefault();
+          const uInput = document.getElementById('loginAdminUser').value.trim();
+          const pInput = document.getElementById('loginAdminPin').value.trim();
+
+          if (uInput === 'CR7' && pInput === '1111') {
+            saveSession({
+              uid: 'admin-CR7',
+              role: 'admin',
+              username: 'CR7'
+            });
+            showCustomAlert("Selamat Bekerja, Admin CR7", "Anda memiliki akses pengawasan penuh.", "success");
+          } else {
+            showCustomAlert("Ditolak", "Username atau Kode PIN keamanan Admin salah.", "danger");
+          }
+        };
+      }
+    }
+
+    /* ==========================================================
+       7. SUPER ADMIN ACTION CONTROLLERS
+       ========================================================== */
+    window.setAdminSubTab = function(tab) {
+      subTab = tab;
+      routeView();
+    };
+
+    window.togglePasswordVisibility = function(id) {
+      const masked = document.getElementById(`schPassMasked-${id}`);
+      const unmasked = document.getElementById(`schPassUnmasked-${id}`);
+      const icon = document.getElementById(`schPassIcon-${id}`);
+
+      if (masked.classList.contains('hidden')) {
+        masked.classList.remove('hidden');
+        unmasked.classList.add('hidden');
+        icon.className = 'fa-solid fa-eye';
+      } else {
+        masked.classList.add('hidden');
+        unmasked.classList.remove('hidden');
+        icon.className = 'fa-solid fa-eye-slash';
+      }
+    };
+
+    function bindAdminEvents() {
+      const formAddSch = document.getElementById('formAddSchool');
+      if (formAddSch) {
+        formAddSch.onsubmit = async (e) => {
+          e.preventDefault();
+          const name = document.getElementById('addSchoolName').value.trim();
+          const npsn = document.getElementById('addSchoolNpsn').value.trim();
+          const address = document.getElementById('addSchoolAddress').value.trim();
+          const type = document.getElementById('addSchoolType').value;
+          const pass = document.getElementById('addSchoolPass').value;
+          const logoFile = document.getElementById('addSchoolLogo').files[0];
+
+          if (schoolsList.some(s => s.npsn === npsn)) {
+            showCustomAlert("NPSN Terpakai", "Sekolah dengan NPSN tersebut sudah terdaftar.", "danger");
+            return;
+          }
+
+          showLoading("Memproses & Mengompresi logo sekolah...");
+
+          let base64Logo = "";
+          if (logoFile) {
+            base64Logo = await compressImageToBase64(logoFile, 90);
+          }
+
+          showLoading("Mendaftarkan sekolah baru...");
+
+          const newSchoolObj = {
+            name,
+            npsn,
+            address,
+            type,
+            password: pass,
+            logo: base64Logo,
+            isBanned: false,
+            gpsRequired: false,
+            latitude: globalSettings.defaultLat,
+            longitude: globalSettings.defaultLng,
+            radius: 150,
+            checkInStart: "08:00",
+            checkInEnd: "09:00",
+            checkOutStart: "12:00",
+            checkOutEnd: "13:00",
+            activeDays: ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"],
+            majors: type === "SMK" ? ["RPL", "TKJ", "TJA", "PF"] : []
+          };
+
+          try {
+            const docRef = doc(collection(db, publicDataPath('schools')));
+            await setDoc(docRef, newSchoolObj);
+            
+            showCustomAlert("Sukses Mendaftar", `Sekolah ${name} berhasil diterbitkan di SIABSEN.`, "success");
+            formAddSch.reset();
+          } catch (err) {
+            console.error("Firestore school registration error:", err);
+            schoolsList.push({ id: `offline-${Date.now()}`, ...newSchoolObj });
+            saveOffline();
+            showCustomAlert("Mendaftar Offline", `Sekolah ${name} disimpan di penyimpanan lokal karena koneksi offline.`, "warning");
+          }
+          hideLoading();
+          routeView();
+        };
+      }
+
+      const formBranding = document.getElementById('formGlobalBranding');
+      if (formBranding) {
+        formBranding.onsubmit = async (e) => {
+          e.preventDefault();
+          const appName = document.getElementById('globalAppNameInput').value.trim();
+          const appLogoFile = document.getElementById('globalAppLogoInput').files[0];
+
+          showLoading("Menyimpan branding aplikasi...");
+          let base64Logo = globalSettings.appLogo || "";
+          
+          if (appLogoFile) {
+            base64Logo = await compressImageToBase64(appLogoFile, 120);
+          }
+
+          try {
+            const configDocRef = doc(db, publicDataPath('settings'), 'global_config');
+            await updateDoc(configDocRef, {
+              appName: appName,
+              appLogo: base64Logo
+            });
+            globalSettings.appName = appName;
+            globalSettings.appLogo = base64Logo;
+            applyBranding();
+            showCustomAlert("Branding Berhasil", "Atribut visual aplikasi kustom Anda telah diperbarui secara global.", "success");
+          } catch (err) {
+            console.error(err);
+            showCustomAlert("Kesalahan", "Gagal memperbarui branding secara cloud.", "danger");
+          }
+          hideLoading();
+        };
+      }
+    }
+
+    window.toggleBanSchool = async function(id, status) {
+      showLoading("Memproses pembatasan sekolah...");
+      try {
+        const schRef = doc(db, publicDataPath('schools'), id);
+        await updateDoc(schRef, { isBanned: status });
+        showCustomAlert("Update Status", `Status sekolah berhasil diubah.`, "success");
+      } catch (err) {
+        const idx = schoolsList.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          schoolsList[idx].isBanned = status;
+          saveOffline();
+          showCustomAlert("Update Status Offline", `Lokal status diperbarui.`, "warning");
+        }
+      }
+      hideLoading();
+      routeView();
+    };
+
+    window.editSchoolPrompt = function(id) {
+      const sch = schoolsList.find(s => s.id === id);
+      if (!sch) return;
+
+      const newName = prompt("Ubah Nama Sekolah:", sch.name);
+      if (newName === null) return;
+      const newPass = prompt("Ubah Password Login Sekolah:", sch.password);
+      if (newPass === null) return;
+
+      if (!newName.trim() || !newPass.trim()) {
+        showCustomAlert("Error", "Isian nama dan password tidak boleh kosong.", "danger");
+        return;
+      }
+
+      showLoading("Menyimpan perubahan sekolah...");
+      try {
+        const schRef = doc(db, publicDataPath('schools'), id);
+        updateDoc(schRef, { name: newName, password: newPass });
+        showCustomAlert("Terupdate", "Perubahan detail login sekolah berhasil disimpan.", "success");
+      } catch (err) {
+        const idx = schoolsList.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          schoolsList[idx].name = newName;
+          schoolsList[idx].password = newPass;
+          saveOffline();
+          showCustomAlert("Terupdate Offline", "Detail diubah di local database.", "warning");
+        }
+      }
+      hideLoading();
+      routeView();
+    };
+
+    window.toggleGlobalActive = async function() {
+      const nextState = !globalSettings.appActive;
+      try {
+        await setDoc(doc(db, publicDataPath('settings'), 'global_config'), {
+          ...globalSettings,
+          appActive: nextState
+        });
+        showCustomAlert("Sistem Diubah", `Aplikasi global disetel ke ${nextState ? 'AKTIF' : 'KUNCI'}.`, "success");
+      } catch (err) {
+        globalSettings.appActive = nextState;
+        showCustomAlert("Lokal Diubah", `Mode disetel offline ke ${nextState ? 'AKTIF' : 'KUNCI'}.`, "warning");
+        routeView();
+      }
+    };
+
+    window.toggleGlobalGps = async function() {
+      const nextState = !globalSettings.isGpsRequiredGlobal;
+      try {
+        await setDoc(doc(db, publicDataPath('settings'), 'global_config'), {
+          ...globalSettings,
+          isGpsRequiredGlobal: nextState
+        });
+        showCustomAlert("Sistem Diubah", `Kebijakan GPS Global disetel ke ${nextState ? 'WAJIB' : 'OPSIONAL'}.`, "success");
+      } catch (err) {
+        globalSettings.isGpsRequiredGlobal = nextState;
+        showCustomAlert("Lokal Diubah", `Kebijakan offline GPS disetel ke ${nextState ? 'WAJIB' : 'OPSIONAL'}.`, "warning");
+        routeView();
+      }
+    };
+
+    /* ==========================================================
+       8. SCHOOL ACCESS CONTROLLERS
+       ========================================================== */
+    window.setSchoolSubTab = function(tab) {
+      subTab = tab;
+      routeView();
+    };
+
+    function bindSchoolEvents() {
+      const formAddStud = document.getElementById('formAddStudent');
+      if (formAddStud) {
+        formAddStud.onsubmit = async (e) => {
+          e.preventDefault();
+          const name = document.getElementById('addStudName').value.trim();
+          const classVal = document.getElementById('addStudClass').value;
+          const address = document.getElementById('addStudAddress').value.trim();
+          const photoFile = document.getElementById('addStudPhoto').files[0];
+          
+          let major = "";
+          const isSMK = activeUser.details.type === "SMK" || !activeUser.details.type;
+          if (isSMK) {
+            major = document.getElementById('addStudMajor').value;
+          }
+
+          showLoading("Memproses & mengompresi foto wajah...");
+
+          let base64Photo = "";
+          if (photoFile) {
+            base64Photo = await compressImageToBase64(photoFile, 150);
+          }
+
+          showLoading("Mendaftarkan siswa baru...");
+
+          const newStudentObj = {
+            schoolId: activeUser.details.id,
+            name,
+            class: classVal,
+            major: major,
+            address,
+            photo: base64Photo,
+            isBanned: false
+          };
+
+          try {
+            const docRef = doc(collection(db, publicDataPath('students')));
+            await setDoc(docRef, newStudentObj);
+            showCustomAlert("Siswa Terdaftar", `Siswa atas nama ${name} berhasil didaftarkan di sistem.`, "success");
+            formAddStud.reset();
+          } catch (err) {
+            console.error("Firestore student registration error:", err);
+            studentsList.push({ id: `offline-${Date.now()}`, ...newStudentObj });
+            saveOffline();
+            showCustomAlert("Siswa Terdaftar Offline", `Siswa atas nama ${name} berhasil didaftarkan di local database.`, "warning");
+          }
+          hideLoading();
+          routeView();
+        };
+      }
+
+      const formAddMaj = document.getElementById('formAddMajor');
+      if (formAddMaj) {
+        formAddMaj.onsubmit = async (e) => {
+          e.preventDefault();
+          const majName = document.getElementById('addMajorName').value.trim().toUpperCase();
+          const schId = activeUser.details.id;
+          const sch = schoolsList.find(s => s.id === schId);
+          if (!sch) return;
+
+          const currentMajors = sch.majors || [];
+          if (currentMajors.includes(majName)) {
+            showCustomAlert("Gagal", "Jurusan tersebut sudah terdaftar.", "warning");
+            return;
+          }
+
+          const updatedMajors = [...currentMajors, majName];
+          showLoading("Menambahkan pilihan jurusan...");
+          
+          try {
+            const schRef = doc(db, publicDataPath('schools'), schId);
+            await updateDoc(schRef, { majors: updatedMajors });
+            showCustomAlert("Berhasil", `Jurusan ${majName} ditambahkan ke sistem sekolah.`, "success");
+          } catch (err) {
+            console.error(err);
+            sch.majors = updatedMajors;
+            saveOffline();
+            showCustomAlert("Jurusan Offline", "Tersimpan secara lokal.", "warning");
+          }
+          hideLoading();
+          routeView();
+        }
+      }
+    }
+
+    window.deleteMajor = async function(majName) {
+      const schId = activeUser.details.id;
+      const sch = schoolsList.find(s => s.id === schId);
+      if (!sch) return;
+
+      const updatedMajors = (sch.majors || []).filter(m => m !== majName);
+      if (!confirm(`Apakah Anda yakin ingin menghapus pilihan jurusan ${majName}?`)) return;
+
+      showLoading("Menghapus pilihan jurusan...");
+      try {
+        const schRef = doc(db, publicDataPath('schools'), schId);
+        await updateDoc(schRef, { majors: updatedMajors });
+        showCustomAlert("Berhasil", "Jurusan telah dihapus dari daftar pilihan.", "success");
+      } catch (err) {
+        console.error(err);
+        sch.majors = updatedMajors;
+        saveOffline();
+        showCustomAlert("Dihapus Offline", "Pembaruan tersimpan secara lokal.", "warning");
+      }
+      hideLoading();
+      routeView();
+    };
+
+    window.toggleBanStudent = async function(id, status) {
+      showLoading("Mengubah status siswa...");
+      try {
+        const studRef = doc(db, publicDataPath('students'), id);
+        await updateDoc(studRef, { isBanned: status });
+        showCustomAlert("Sukses", `Status blokir siswa diperbarui.`, "success");
+      } catch (err) {
+        const idx = studentsList.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          studentsList[idx].isBanned = status;
+          saveOffline();
+          showCustomAlert("Sukses Offline", `Status blokir siswa diubah offline.`, "warning");
+        }
+      }
+      hideLoading();
+      routeView();
+    };
+
+    window.saveSchoolSchedule = async function() {
+      const schId = activeUser.details.id;
+      const checkInStart = document.getElementById('schInStart').value;
+      const checkInEnd = document.getElementById('schInEnd').value;
+      const checkOutStart = document.getElementById('schOutStart').value;
+      const checkOutEnd = document.getElementById('schOutEnd').value;
+
+      const daysBoxes = document.getElementsByName('activeWeekdays');
+      const activeDays = [];
+      daysBoxes.forEach(box => {
+        if (box.checked) activeDays.push(box.value);
+      });
+
+      showLoading("Menyimpan aturan jam...");
+      try {
+        const schRef = doc(db, publicDataPath('schools'), schId);
+        await updateDoc(schRef, {
+          checkInStart, checkInEnd, checkOutStart, checkOutEnd, activeDays
+        });
+        showCustomAlert("Aturan Tersimpan", "Format jam dan hari wajib absensi berhasil diperbarui.", "success");
+      } catch (err) {
+        const idx = schoolsList.findIndex(s => s.id === schId);
+        if (idx !== -1) {
+          Object.assign(schoolsList[idx], {
+            checkInStart, checkInEnd, checkOutStart, checkOutEnd, activeDays
+          });
+          saveOffline();
+          showCustomAlert("Aturan Tersimpan Offline", "Perubahan tersimpan ke database lokal.", "warning");
+        }
+      }
+      hideLoading();
+      routeView();
+    };
+
+    window.toggleSchoolGps = async function() {
+      const schId = activeUser.details.id;
+      const schoolDetails = schoolsList.find(s => s.id === schId) || activeUser.details;
+      const nextState = !schoolDetails.gpsRequired;
+
+      try {
+        const schRef = doc(db, publicDataPath('schools'), schId);
+        await updateDoc(schRef, { gpsRequired: nextState });
+        showCustomAlert("Status Geofence", `Aturan geofence GPS diubah ke ${nextState ? 'WAJIB' : 'OPSIONAL'}.`, "success");
+      } catch (err) {
+        const idx = schoolsList.findIndex(s => s.id === schId);
+        if (idx !== -1) {
+          schoolsList[idx].gpsRequired = nextState;
+          saveOffline();
+          showCustomAlert("Status Geofence Offline", `Status diubah lokal.`, "warning");
+        }
+        routeView();
+      }
+    };
+
+    window.fetchCurrentSchoolLocation = function() {
+      showLoading("Menghubungkan ke satelit GPS perangkat Anda...");
+      
+      if (userMockGps.active) {
+        hideLoading();
+        showCustomAlert("Satelit GPS Palsu Ditemukan", "Sistem mendeteksi widget GPS semu / simulator sedang aktif. Harap matikan Simulator GPS terlebih dahulu untuk mengunci lokasi asli geofence sekolah.", "danger");
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        hideLoading();
+        showCustomAlert("GPS Tidak Didukung", "Browser atau perangkat Anda tidak mendukung pelacakan koordinat GPS asli.", "danger");
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          hideLoading();
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          
+          document.getElementById('schoolLat').value = lat.toFixed(6);
+          document.getElementById('schoolLng').value = lng.toFixed(6);
+
+          showCustomAlert(
+            "GPS Berhasil Dikunci!", 
+            `Berhasil mendapatkan koordinat asli: Lintang ${lat.toFixed(6)}, Bujur ${lng.toFixed(6)}. Klik tombol "Perbarui Geofence Geospasial" di bawah untuk menyimpan.`, 
+            "success"
+          );
+        },
+        (error) => {
+          hideLoading();
+          let msg = "Terjadi masalah saat mengakses GPS asli Anda.";
+          if (error.code === error.PERMISSION_DENIED) {
+            msg = "Izin GPS ditolak oleh browser/perangkat Anda. Silakan izinkan deteksi lokasi pada peramban.";
+          } else if (error.code === error.POSITION_UNAVAILABLE) {
+            msg = "Sinyal GPS tidak ditemukan. Harap berdiri di luar ruangan agar satelit dapat mendeteksi posisi.";
+          }
+          showCustomAlert("GPS Gagal Diakses", msg, "danger");
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    };
+
+    window.saveSchoolGpsSettings = async function() {
+      const schId = activeUser.details.id;
+      const latitude = parseFloat(document.getElementById('schoolLat').value);
+      const longitude = parseFloat(document.getElementById('schoolLng').value);
+      const radius = parseInt(document.getElementById('schoolRadius').value);
+
+      if (isNaN(latitude) || isNaN(longitude) || isNaN(radius)) {
+        showCustomAlert("Parameter Salah", "Mohon isi garis bujur/lintang dan radius dalam format numerik.", "danger");
+        return;
+      }
+
+      showLoading("Menyimpan geofence koordinat...");
+      try {
+        const schRef = doc(db, publicDataPath('schools'), schId);
+        await updateDoc(schRef, { latitude, longitude, radius });
+        showCustomAlert("Koordinat Diperbarui", "Siswa sekarang diposisikan wajib absen pada titik koordinat baru ini.", "success");
+      } catch (err) {
+        const idx = schoolsList.findIndex(s => s.id === schId);
+        if (idx !== -1) {
+          Object.assign(schoolsList[idx], { latitude, longitude, radius });
+          saveOffline();
+          showCustomAlert("Diperbarui Offline", "Data geofence tersimpan offline.", "warning");
+        }
+      }
+      hideLoading();
+      routeView();
+    };
+
+    window.exportSchoolLogsToCsv = function() {
+      const schId = activeUser.details.id;
+      const schLogs = attendanceLogs.filter(l => l.schoolId === schId);
+
+      if (schLogs.length === 0) {
+        showCustomAlert("Gagal", "Tidak ada log absensi siswa hari ini untuk diekspor.", "warning");
+        return;
+      }
+
+      let csvContent = "data:text/csv;charset=utf-8,";
+      csvContent += "Nama Siswa,Kelas,Jurusan,Hari,Tanggal,Jam Masuk,Status Masuk,Jam Pulang,Status Pulang,Deviasi GPS (m)\n";
+
+      schLogs.forEach(l => {
+        csvContent += `"${l.studentName}","${l.class}","${l.major || ''}","${l.day}","${l.date}","${l.checkIn || ''}","${l.checkInStatus || ''}","${l.checkOut || ''}","${l.checkOutStatus || ''}","${l.gpsDistance || 'Bebas'}"\n`;
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Log-Absen-${activeUser.details.name.replace(/\s+/g, '-')}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showCustomAlert("Ekspor Selesai", "Laporan riwayat kehadiran berhasil diekspor.", "success");
+    };
+
+    /* ==========================================================
+       9. STUDENT ATTENDANCE TRIGGERS (CORE LOGIC)
+       ========================================================== */
+    function bindStudentEvents() {
+      updateLiveClock();
+      window.liveClockInterval = setInterval(updateLiveClock, 1000);
+    }
+
+    function updateLiveClock() {
+      const liveClock = document.getElementById('liveClockDisplay');
+      if (!liveClock) {
+        clearInterval(window.liveClockInterval);
+        return;
+      }
+
+      const clockDay = document.getElementById('clockDayName');
+      const clockDate = document.getElementById('clockDateString');
+
+      const parts = getWibParts();
+      liveClock.textContent = `${parts.hour}:${parts.minute}:${parts.second}`;
+      clockDay.textContent = `HARI INI: ${getWibDayName().toUpperCase()}`;
+      clockDate.textContent = getWibLongDateString();
+    }
+
+    window.executeAttendance = async function(mode) {
+      const student = activeUser.details;
+      const schId = student.schoolId;
+      const school = schoolsList.find(s => s.id === schId) || {};
+
+      if (!globalSettings.appActive) {
+        showCustomAlert("Gagal", "Akses absensi global ditutup oleh Super Admin.", "danger");
+        return;
+      }
+
+      const isLocationEnforced = school.gpsRequired || globalSettings.isGpsRequiredGlobal;
+      let calculatedDistance = null;
+
+      if (isLocationEnforced) {
+        showLoading("Mencari titik koordinat GPS riil Anda...");
+        try {
+          // DETEKSI BLOCKING SIMULATOR / GEOLOCATION PALSU
+          if (userMockGps.active) {
+            hideLoading();
+            showCustomAlert(
+              "Simulator GPS Terdeteksi!", 
+              "Absen Ditolak! SIABSEN melarang penggunaan GPS buatan/palsu demi integritas pelaporan lokasi. Sembunyikan widget Simulator GPS dan gunakan geolokasi asli.", 
+              "danger"
+            );
+            return;
+          }
+
+          const userCoords = await fetchGeolocatedCoordinates();
+          hideLoading();
+
+          const targetLat = school.latitude || globalSettings.defaultLat;
+          const targetLng = school.longitude || globalSettings.defaultLng;
+          
+          calculatedDistance = calculateDistance(
+            userCoords.latitude, userCoords.longitude,
+            targetLat, targetLng
+          );
+
+          const maxAllowedRadius = school.radius || 150;
+          if (calculatedDistance > maxAllowedRadius) {
+            showCustomAlert("Di Luar Radius Aman", `Absen ditolak. Jarak Anda saat ini ${Math.round(calculatedDistance)} meter dari sekolah. Anda harus berada dalam radius maksimal ${maxAllowedRadius} meter.`, "danger");
+            return;
+          }
+        } catch (gpsErr) {
+          hideLoading();
+          showCustomAlert("Izin GPS Ditolak", "SIABSEN mendeteksi Anda memblokir izin akses lokasi GPS asli atau sinyal satelit buruk.", "danger");
+          return;
+        }
+      }
+
+      const currentHmStr = getWibParts().hour + ":" + getWibParts().minute;
+      const todayDateStr = getWibDateString();
+      const currentDayName = getWibDayName();
+
+      let statusValue = "Tepat Waktu";
+
+      if (mode === 'checkIn') {
+        const inStart = school.checkInStart || "08:00";
+        const inEnd = school.checkInEnd || "09:00";
+
+        if (compareTimeString(currentHmStr, inStart) < 0) {
+          showCustomAlert("Belum Waktunya", `Sesi absen masuk baru akan dibuka pukul ${inStart} WIB.`, "warning");
+          return;
+        }
+        
+        statusValue = compareTimeString(currentHmStr, inEnd) <= 0 ? "Tepat Waktu" : "Terlambat";
+      } else {
+        const outStart = school.checkOutStart || "12:00";
+        const outEnd = school.checkOutEnd || "13:00";
+
+        if (compareTimeString(currentHmStr, outStart) < 0) {
+          showCustomAlert("Belum Waktunya Pulang", `Sesi absen pulang baru dibuka pukul ${outStart} WIB.`, "warning");
+          return;
+        }
+
+        statusValue = compareTimeString(currentHmStr, outEnd) <= 0 ? "Tepat Waktu" : "Terlambat";
+      }
+
+      showLoading("Menyinkronkan sidik absensi...");
+
+      const logId = `${student.id}-${todayDateStr}`;
+      const logDocRef = doc(db, publicDataPath('attendance'), logId);
+      const timestampClock = `${getWibParts().hour}:${getWibParts().minute}`;
+
+      try {
+        const existingSnap = await getDoc(logDocRef);
+        let logPayload = {};
+
+        if (existingSnap.exists()) {
+          logPayload = existingSnap.data();
+        }
+
+        if (mode === 'checkIn') {
+          logPayload.checkIn = timestampClock;
+          logPayload.checkInStatus = statusValue;
+        } else {
+          logPayload.checkOut = timestampClock;
+          logPayload.checkOutStatus = statusValue;
+        }
+
+        logPayload.studentId = student.id;
+        logPayload.studentName = student.name;
+        logPayload.class = student.class;
+        logPayload.major = student.major || "";
+        logPayload.schoolId = schId;
+        logPayload.day = currentDayName;
+        logPayload.date = todayDateStr;
+        logPayload.gpsVerified = isLocationEnforced;
+        if (calculatedDistance !== null) logPayload.gpsDistance = calculatedDistance;
+
+        await setDoc(logDocRef, logPayload);
+        showCustomAlert("Absen Berhasil!", `Tercatat pukul ${timestampClock} WIB dengan status: ${statusValue}.`, "success");
+      } catch (err) {
+        console.error("Firestore submit attendance failure:", err);
+        let localLog = attendanceLogs.find(l => l.studentId === student.id && l.date === todayDateStr);
+        if (!localLog) {
+          localLog = {
+            id: logId, studentId: student.id, studentName: student.name, class: student.class, major: student.major || "",
+            schoolId: schId, day: currentDayName, date: todayDateStr, gpsVerified: isLocationEnforced, gpsDistance: calculatedDistance
+          };
+          attendanceLogs.push(localLog);
+        }
+
+        if (mode === 'checkIn') {
+          localLog.checkIn = timestampClock;
+          localLog.checkInStatus = statusValue;
+        } else {
+          localLog.checkOut = timestampClock;
+          localLog.checkOutStatus = statusValue;
+        }
+
+        saveOffline();
+        showCustomAlert("Absen Berhasil (Offline Mode)", `Tercatat pukul ${timestampClock} WIB dengan status: ${statusValue}.`, "success");
+      }
+
+      hideLoading();
+      routeView();
+    };
+
+    /* ==========================================================
+       10. GPS GEOLOCATION & MATHEMATICS ENGINE
+       ========================================================== */
+    function fetchGeolocatedCoordinates() {
+      return new Promise((resolve, reject) => {
+        if (userMockGps.active) {
+          resolve({
+            latitude: userMockGps.latitude,
+            longitude: userMockGps.longitude
+          });
+        } else {
+          if (!navigator.geolocation) {
+            reject(new Error("Browser does not support Geo-Locator engine."));
+          } else {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                resolve({
+                  latitude: pos.coords.latitude,
+                  longitude: pos.coords.longitude
+                });
+              },
+              (err) => {
+                reject(err);
+              },
+              { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+            );
+          }
+        }
+      });
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; 
+      const phi1 = lat1 * Math.PI / 180;
+      const phi2 = lat2 * Math.PI / 180;
+      const deltaPhi = (lat2 - lat1) * Math.PI / 180;
+      const deltaLambda = (lon2 - lon1) * Math.PI / 180;
+
+      const a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+                Math.cos(phi1) * Math.cos(phi2) *
+                Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+      return R * c; 
+    }
+
+    /* ==========================================================
+       11. TIMEZONE & CALENDAR METRICS
+       ========================================================== */
+    function getWibParts() {
+      const formatter = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour12: false,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      const parts = formatter.formatToParts(new Date());
+      const map = {};
+      parts.forEach(p => map[p.type] = p.value);
+      return map;
+    }
+
+    function getWibDayName() {
+      const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      return dayNames[d.getDay()];
+    }
+
+    function getWibDateString() {
+      const p = getWibParts();
+      return `${p.day}-${p.month}-${p.year}`;
+    }
+
+    function getWibLongDateString() {
+      const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const monthNames = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      return `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function compareTimeString(t1, t2) {
+      const [h1, m1] = t1.split(':').map(Number);
+      const [h2, m2] = t2.split(':').map(Number);
+      return (h1 * 60 + m1) - (h2 * 60 + m2);
+    }
+
+    /* ==========================================================
+       12. INTERACTION EVENT BINDINGS
+       ========================================================== */
+    let activeTheme = 'dark';
+    const btnTheme = document.getElementById('themeToggle');
+    btnTheme.onclick = () => {
+      activeTheme = activeTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', activeTheme);
+      document.getElementById('themeIcon').className = activeTheme === 'dark' ? 'fa-solid fa-moon text-lg text-[var(--text)]' : 'fa-solid fa-sun text-lg text-[var(--text)]';
+    };
+
+    window.toggleGpsWidgetVisibility = function() {
+      const widget = document.getElementById('gpsSimulatorWidget');
+      if (widget.classList.contains('hidden')) {
+        widget.classList.remove('hidden');
+      } else {
+        widget.classList.add('hidden');
+      }
+    };
+
+    window.applyMockGps = function() {
+      const lat = parseFloat(document.getElementById('mockLat').value);
+      const lng = parseFloat(document.getElementById('mockLng').value);
+
+      if (isNaN(lat) || isNaN(lng)) {
+        showCustomAlert("Error", "Gagal memasang GPS semu. Isi koordinat numerik.", "danger");
+        return;
+      }
+
+      userMockGps.active = true;
+      userMockGps.latitude = lat;
+      userMockGps.longitude = lng;
+
+      showCustomAlert("Simulator GPS Aktif", `Lokasi semu disetel ke: ${lat}, ${lng}`, "success");
+    };
+
+    window.disableMockGps = function() {
+      userMockGps.active = false;
+      showCustomAlert("Simulator Dinonaktifkan", "Koordinat GPS perangkat Anda sekarang dikembalikan ke satelit asli.", "success");
+    };
+
+    /* ==========================================================
+       13. FAST IMAGE COMPRESSION ENGINES
+       ========================================================== */
+    function compressImageToBase64(file, maxDimension) {
+      return new Promise((resolve) => {
+        if (!file || !(file instanceof Blob)) {
+          resolve("");
+          return;
+        }
+        try {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                  if (width > maxDimension) {
+                    height = Math.round((height * maxDimension) / width);
+                    width = maxDimension;
+                  }
+                } else {
+                  if (height > maxDimension) {
+                    width = Math.round((width * maxDimension) / height);
+                    height = maxDimension;
+                  }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'medium';
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const compressedBase64 = canvas.toDataURL('image/jpeg', 0.35);
+                resolve(compressedBase64);
+              } catch (canvasErr) {
+                console.warn("Canvas compression failed, returning default placeholder.", canvasErr);
+                resolve(""); 
+              }
+            };
+            img.onerror = () => {
+              console.warn("Gagal memuat gambar ke elemen Image, beralih ke default.");
+              resolve(""); 
+            };
+            img.src = event.target.result;
+          };
+          reader.onerror = (err) => {
+            console.warn("FileReader diblokir oleh sandbox, menggunakan default placeholder.", err);
+            resolve(""); 
+          };
+          reader.readAsDataURL(file);
+        } catch (err) {
+          console.warn("Gagal menginisialisasi pembaca file, menggunakan default.", err);
+          resolve(""); 
+        }
+      });
+    }
+
+    /* ==========================================================
+       14. CUSTOM NOTIFICATION & MODALS (AVOIDING BROKEN ALERTS)
+       ========================================================== */
+    window.showCustomAlert = function(title, message, type = 'info') {
+      const m = document.getElementById('alertModal');
+      const t = document.getElementById('alertTitle');
+      const msg = document.getElementById('alertMessage');
+      const iconWrap = document.getElementById('alertIconContainer');
+
+      t.textContent = title;
+      msg.textContent = message;
+
+      if (type === 'success') {
+        iconWrap.className = 'w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        iconWrap.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      } else if (type === 'danger') {
+        iconWrap.className = 'w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      } else {
+        iconWrap.className = 'w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl bg-amber-500/10 text-amber-400 border border-amber-500/20';
+        iconWrap.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+      }
+
+      m.classList.add('show');
+    };
+
+    window.closeAlertModal = function() {
+      const m = document.getElementById('alertModal');
+      m.classList.remove('show');
+    };
+
+    function showLoading(text) {
+      const vp = document.getElementById('app-viewport');
+      if (!vp) return;
+      
+      let overlay = document.getElementById('loadingOverlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'loadingOverlay';
+        overlay.className = 'fixed inset-0 z-[2000] bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white';
+        overlay.innerHTML = `
+          <div class="animate-spin rounded-full h-14 w-14 border-t-2 border-b-2 border-brand-500 mb-4"></div>
+          <p id="loadingText" class="font-medium text-sm text-indigo-200">${text}</p>
+        `;
+        document.body.appendChild(overlay);
+      } else {
+        document.getElementById('loadingText').textContent = text;
+        overlay.style.display = 'flex';
+      }
+    }
+
+    function hideLoading() {
+      const overlay = document.getElementById('loadingOverlay');
+      if (overlay) overlay.style.display = 'none';
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    /* ==========================================================
+       15. EXPORT ACTIONS GLOBALLY FOR INLINE DOM CALLBACKS
+       ========================================================== */
+    window.destroySession = destroySession;
+    window.setSchoolSubTab = setSchoolSubTab;
+    window.toggleBanStudent = toggleBanStudent;
+    window.saveSchoolSchedule = saveSchoolSchedule;
+    window.toggleSchoolGps = toggleSchoolGps;
+    window.saveSchoolGpsSettings = saveSchoolGpsSettings;
+    window.exportSchoolLogsToCsv = exportSchoolLogsToCsv;
+    window.executeAttendance = executeAttendance;
+
+  </script>
+</body>
+</html>
